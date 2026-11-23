@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -34,12 +35,13 @@ export function CreateTripDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button className="h-12 rounded-2xl px-5 shadow-soft">
-          <Plus className="mr-2 h-4 w-4" /> Nouveau voyage
+          <Plus className="mr-2 h-4 w-4" /> Créer un voyage
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="top-[calc(var(--mobile-viewport-height,100dvh)/2)] max-h-[calc(var(--mobile-viewport-height,100dvh)-2rem)] overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle>Créer un voyage</DialogTitle>
+          <DialogDescription>Indique le pays et les dates de ton séjour.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <Input
@@ -109,7 +111,7 @@ export function CreateTripDialog({
             data-testid="trip-create-submit"
             disabled={!form.country.trim() || isCreating}
             onClick={onCreate}
-            className="rounded-full"
+            className="min-h-11 rounded-xl"
           >
             {isCreating ? "Création…" : "Créer mon voyage"}
           </Button>

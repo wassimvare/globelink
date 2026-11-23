@@ -40,6 +40,7 @@ import {
 const MAX_FILES = 8;
 const MAX_VIDEO_BYTES = 45 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 120;
+const EMPTY_ROWS: never[] = [];
 
 type MemoryKind = "memory" | "activity" | "restaurant" | "hotel" | "transport" | "stop";
 type DaySlot = { day: string; element: HTMLElement };
@@ -460,7 +461,7 @@ export function TravelJournalEnhancer() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [slots, setSlots] = useState<DaySlot[]>([]);
 
-  const { data: days = [] } = useQuery({
+  const { data: days = EMPTY_ROWS } = useQuery({
     queryKey: ["trip-days", tripId],
     enabled: !!tripId && !!user,
     queryFn: async () => {
@@ -470,7 +471,7 @@ export function TravelJournalEnhancer() {
     },
   });
 
-  const { data: entries = [] } = useQuery({
+  const { data: entries = EMPTY_ROWS } = useQuery({
     queryKey: ["trip-entries", tripId],
     enabled: !!tripId && !!user,
     queryFn: async () => {

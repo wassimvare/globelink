@@ -37,7 +37,7 @@ import {
 } from "@/features/travel/trip-domain";
 
 export const Route = createFileRoute("/_authenticated/trips/")({
-  validateSearch: z.object({ returnTo: z.string().optional() }),
+  validateSearch: z.object({ returnTo: z.string().optional(), create: z.boolean().optional() }),
   head: () => ({
     meta: [
       { title: "Voyage — GlobeLink" },
@@ -55,7 +55,7 @@ function TripsPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { returnTo } = Route.useSearch();
+  const { returnTo, create: openCreate } = Route.useSearch();
   const returnPath = safeInternalPath(returnTo);
   const pendingItem = returnTo ? pendingTripItemFor(returnPath) : null;
   const [open, setOpen] = useState(!!pendingItem);
@@ -148,8 +148,13 @@ function TripsPage() {
             </div>
 
             <CreateTripDialog
-              open={open}
-              onOpenChange={setOpen}
+              open={open || !!openCreate}
+              onOpenChange={(nextOpen) => {
+                setOpen(nextOpen);
+                if (!nextOpen && openCreate) {
+                  void navigate({ to: "/trips", search: { returnTo }, replace: true });
+                }
+              }}
               form={form}
               setForm={setForm}
               isCreating={create.isPending}

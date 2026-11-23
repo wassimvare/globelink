@@ -41,8 +41,8 @@ import { getLightweightMediaUrl } from "@/lib/media-url";
 import { loadNotificationPreferences, notificationAllowed } from "@/lib/user-preferences";
 
 const navClass =
-  "group inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-muted-foreground transition hover:bg-secondary/80 hover:text-foreground";
-const navActiveClass = "!bg-primary !text-primary-foreground shadow-soft";
+  "group inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-muted-foreground transition hover:bg-secondary/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const navActiveClass = "!bg-secondary !text-foreground ring-1 ring-inset ring-primary/35";
 
 export function AppHeader() {
   const { user } = useAuth();
@@ -202,7 +202,8 @@ export function AppHeader() {
           <DropdownMenu>
             <DropdownMenuTrigger
               data-tour="explorer-desktop"
-              className={`${navClass} ${explorerActive ? navActiveClass : ""} outline-none data-[state=open]:bg-secondary data-[state=open]:text-foreground`}
+              aria-current={explorerActive ? "location" : undefined}
+              className={`${navClass} ${explorerActive ? navActiveClass : ""} data-[state=open]:bg-secondary data-[state=open]:text-foreground`}
             >
               <Compass className="h-4 w-4" /> Explorer
               <ChevronDown className="h-3.5 w-3.5 transition group-data-[state=open]:rotate-180" />
@@ -216,7 +217,7 @@ export function AppHeader() {
               </DropdownMenuLabel>
               <DropdownMenuItem asChild>
                 <Link to="/map" preload="intent" className="rounded-xl">
-                  <Map className="mr-2 h-4 w-4 text-primary" /> Carte · hôtels, restaurants et lieux
+                  <Map className="mr-2 h-4 w-4 text-primary" /> Carte
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
@@ -231,13 +232,13 @@ export function AppHeader() {
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/deals" preload="intent" className="rounded-xl">
-                  <Flame className="mr-2 h-4 w-4 text-orange-500" /> Offres du moment
+                  <Flame className="mr-2 h-4 w-4 text-orange-500" /> Sélection du moment
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link to="/marketplace" preload="intent" className="rounded-xl">
-                  <ShoppingBag className="mr-2 h-4 w-4" /> Marketplace voyage
+                  <ShoppingBag className="mr-2 h-4 w-4" /> Marketplace
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -247,9 +248,10 @@ export function AppHeader() {
             <DropdownMenu>
               <DropdownMenuTrigger
                 data-tour="travel-desktop"
-                className={`${navClass} ${travelActive ? navActiveClass : ""} outline-none data-[state=open]:bg-secondary data-[state=open]:text-foreground`}
+                aria-current={travelActive ? "location" : undefined}
+                className={`${navClass} ${travelActive ? navActiveClass : ""} data-[state=open]:bg-secondary data-[state=open]:text-foreground`}
               >
-                <Notebook className="h-4 w-4" /> Voyage
+                <Notebook className="h-4 w-4" /> Mes voyages
                 <ChevronDown className="h-3.5 w-3.5 transition group-data-[state=open]:rotate-180" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -315,15 +317,15 @@ export function AppHeader() {
                   </span>
                 )}
               </Link>
-              <div data-tour="quick-create-desktop" className="hidden sm:block">
+              <div data-tour="quick-create-desktop" className="hidden lg:block">
                 <QuickCreate />
               </div>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
-                    aria-label="Ouvrir le menu du profil"
                     data-tour="profile-desktop"
+                    aria-label="Ouvrir le menu du profil"
                     className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-border/70 bg-secondary transition hover:border-primary/25 hover:shadow-soft focus-visible:ring-2 focus-visible:ring-primary/30"
                   >
                     {avatarUrl ? (

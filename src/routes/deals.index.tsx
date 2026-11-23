@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Flame, ArrowRight, RefreshCw, ExternalLink, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { AppHeader } from "@/components/AppHeader";
 import {
   dailyRefreshLabel,
@@ -47,6 +48,7 @@ function DealsPage() {
     isLoading,
     isFetching,
     error,
+    refetch,
   } = useQuery({
     queryKey: ["live-catalog", "deals-with-fallback-selection"],
     queryFn: async () => {
@@ -68,7 +70,6 @@ function DealsPage() {
 
   const items = selection?.items ?? [];
   const hasRealOffers = selection?.mode === "offers";
-  const pageTitle = hasRealOffers ? "Offres du moment" : "Sélection du moment";
   const pageSubtitle = hasRealOffers
     ? "Offres voyage issues de fournisseurs externes. Vérifie toujours le prix final sur la source."
     : "Lieux et activités réels issus de sources vérifiables, alignés avec la sélection de l’accueil.";
@@ -88,7 +89,7 @@ function DealsPage() {
               <Flame className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display text-2xl sm:text-3xl">{pageTitle}</h1>
+              <h1 className="font-display text-2xl sm:text-3xl">Sélection du moment</h1>
               <p className="text-sm text-muted-foreground">{pageSubtitle}</p>
             </div>
           </div>
@@ -118,10 +119,10 @@ function DealsPage() {
           </div>
         ) : error && items.length === 0 ? (
           <div className="rounded-3xl border border-destructive/30 bg-destructive/5 p-8 text-center">
-            <h2 className="font-display text-xl">La collecte ne répond pas</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Vérifie que les tables GlobeLink et la fonction Supabase ont bien été déployées.
-            </p>
+            <h2 className="font-display text-xl">La sélection est momentanément indisponible</h2>
+            <Button variant="outline" className="mt-4 min-h-11" onClick={() => void refetch()}>
+              Réessayer
+            </Button>
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-border bg-card/60 p-8 text-center sm:p-12">

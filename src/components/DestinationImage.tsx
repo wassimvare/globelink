@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Info } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -18,6 +19,7 @@ type DestinationImageProps = {
   placeholderClassName?: string;
   priority?: boolean;
   showAttribution?: boolean;
+  attributionLabel?: string;
 };
 
 function normalize(value: string) {
@@ -40,6 +42,7 @@ export function DestinationImage({
   placeholderClassName = "h-full w-full",
   priority = false,
   showAttribution = true,
+  attributionLabel,
 }: DestinationImageProps) {
   const resolveCovers = useServerFn(fetchVerifiedDestinationCovers);
   const requestedTitles = useMemo(
@@ -74,9 +77,28 @@ export function DestinationImage({
       ),
     [activeMedia?.url, exactStored],
   );
-  const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
-  useEffect(() => setFailedUrls(new Set()), [title, country, exactStored, activeMedia?.url]);
-  const src = candidates.find((value) => !failedUrls.has(value)) ?? null;
+  const sourceKey = JSON.stringify([title, country, exactStored, activeMedia?.url]);
+  const [failures, setFailures] = useState<{ sourceKey: string; urls: Set<string> }>();
+  const src = candidates.find(
+    (value) => failures?.sourceKey !== sourceKey || !failures.urls.has(value),
+  );
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  const markFailed = useCallback(
+    (url: string) => {
+      setFailures((current) => {
+        if (current?.sourceKey !== sourceKey) return { sourceKey, urls: new Set([url]) };
+        if (current.urls.has(url)) return current;
+        return { sourceKey, urls: new Set([...current.urls, url]) };
+      });
+    },
+    [sourceKey],
+  );
+
+  useEffect(() => {
+    const image = imageRef.current;
+    if (src && image?.complete && image.naturalWidth === 0) markFailed(src);
+  }, [src, markFailed]);
 
   if (!src) {
     return (
@@ -98,13 +120,14 @@ export function DestinationImage({
 
   const image = (
     <img
+      ref={imageRef}
       src={src}
       alt={activeMedia?.landmark ? `${activeMedia.landmark}, ${title}` : title}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setFailedUrls((current) => new Set([...current, src]))}
+      onError={() => markFailed(src)}
       className={className}
     />
   );
@@ -117,10 +140,27 @@ export function DestinationImage({
         href={activeMedia.sourceUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="absolute right-2 top-2 max-w-[85%] rounded-full bg-black/65 px-2.5 py-1 text-[9px] font-semibold text-white/90 backdrop-blur"
+        className={
+          attributionLabel
+            ? "absolute right-0 top-0 z-10 grid size-11 place-items-center text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px]"
+            : "absolute right-2 top-2 z-10 max-w-[85%] rounded-full bg-black/75 px-2 py-1 text-xs font-semibold text-white backdrop-blur"
+        }
         title={[activeMedia.attribution, activeMedia.license].filter(Boolean).join(" · ")}
+        aria-label={
+          attributionLabel
+            ? [attributionLabel, activeMedia.landmark, activeMedia.attribution, activeMedia.license]
+                .filter(Boolean)
+                .join(" · ")
+            : undefined
+        }
       >
-        {activeMedia.landmark} · Wikimedia
+        {attributionLabel ? (
+          <span className="grid size-6 place-items-center rounded-full bg-black/75">
+            <Info className="size-4" aria-hidden="true" />
+          </span>
+        ) : (
+          `${activeMedia.landmark} · Wikimedia`
+        )}
       </a>
     </div>
   );

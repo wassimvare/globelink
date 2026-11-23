@@ -1,10 +1,8 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Heart,
   MapPin,
-  Search,
   Users,
   Plus,
   Compass,
@@ -17,9 +15,7 @@ import {
   Hotel,
   Utensils,
   Sparkles,
-  ExternalLink,
   Star,
-  RefreshCw,
   CalendarDays,
   ChevronRight,
 } from "lucide-react";
@@ -41,7 +37,6 @@ import { AppHeader } from "@/components/AppHeader";
 import { PostCard } from "@/components/PostCard";
 import { PostCardSkeleton } from "@/components/Skeleton";
 import { StoriesViewer, type StoryItem } from "@/components/StoriesViewer";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -53,6 +48,7 @@ import {
   catalogSourceLabel,
   type LiveCatalogItem,
 } from "@/lib/live-catalog";
+import { HomeDiscovery } from "@/components/HomeDiscovery";
 import { CatalogImage } from "@/components/CatalogImage";
 import { AddToTripButton } from "@/components/AddToTripButton";
 import { AIContextActions } from "@/components/AIContextActions";
@@ -101,7 +97,12 @@ function StoriesBar({ followingIds }: { followingIds: Set<string> }) {
   const [viewerIdx, setViewerIdx] = useState<number | null>(null);
   const followedIds = useMemo(() => Array.from(followingIds).sort(), [followingIds]);
 
-  const { data: stories = [] } = useQuery({
+  const {
+    data: stories = [],
+    isPending: storiesPending,
+    isError: storiesError,
+    refetch: refetchStories,
+  } = useQuery({
     queryKey: ["stories", user?.id, followedIds.join(",")],
     enabled: !!user,
     staleTime: 60_000,
@@ -379,16 +380,14 @@ function StoriesBar({ followingIds }: { followingIds: Set<string> }) {
       <div className="stories-strip -mx-2 flex snap-x gap-3 overflow-x-auto px-2 pb-1">
         <button
           type="button"
-          onClick={() =>
-            user ? fileInput.current?.click() : toast.info("Crée un compte pour publier une story.")
-          }
+          onClick={() => fileInput.current?.click()}
           disabled={uploading}
           className="flex w-18 shrink-0 flex-col items-center gap-1.5"
         >
           <div className="grid h-14 w-14 place-items-center rounded-full border-2 border-dashed border-primary/50 bg-card">
             <Plus className="h-5 w-5 text-primary" />
           </div>
-          <span className="max-w-full truncate text-[11px] font-medium">
+          <span className="max-w-full truncate text-xs font-medium">
             {uploading ? "Envoi…" : "Ta story"}
           </span>
         </button>
@@ -399,16 +398,34 @@ function StoriesBar({ followingIds }: { followingIds: Set<string> }) {
           hidden
           onChange={(event) => onFile(event.target.files?.[0] ?? null)}
         />
-        {!user && (
-          <div className="flex min-w-[220px] items-center rounded-2xl bg-secondary/60 px-4 text-xs leading-relaxed text-muted-foreground">
-            Connecte-toi pour publier et voir les stories des personnes suivies.
-          </div>
-        )}
-        {user && bubbles.length === 0 && (
-          <div className="flex min-w-[220px] items-center rounded-2xl bg-secondary/60 px-4 text-xs leading-relaxed text-muted-foreground">
-            Suis des voyageurs pour voir leurs stories ici.
-          </div>
-        )}
+        {bubbles.length === 0 &&
+          (storiesPending ? (
+            <div role="status" className="skeleton min-h-16 w-36 shrink-0 rounded-xl">
+              <span className="sr-only">Chargement des stories</span>
+            </div>
+          ) : (
+            <div className="flex min-w-0 flex-col justify-center gap-1 text-sm text-muted-foreground">
+              <p>
+                {storiesError ? "Les stories sont indisponibles." : "Aucune story pour le moment."}
+              </p>
+              {storiesError ? (
+                <button
+                  type="button"
+                  className="min-h-11 self-start font-semibold text-primary hover:underline"
+                  onClick={() => void refetchStories()}
+                >
+                  Réessayer
+                </button>
+              ) : (
+                <Link
+                  to="/search"
+                  className="inline-flex min-h-11 items-center self-start font-semibold text-primary hover:underline"
+                >
+                  Découvrir des voyageurs
+                </Link>
+              )}
+            </div>
+          ))}
         {bubbles.map((story) => (
           <button
             key={story.id}
@@ -469,8 +486,6 @@ function StoriesBar({ followingIds }: { followingIds: Set<string> }) {
 
 function FeedPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
   const [tab, setTab] = useState<FeedTab>("foryou");
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
   const [locationDenied, setLocationDenied] = useState(false);
@@ -478,7 +493,12 @@ function FeedPage() {
   const secondaryContentRef = useRef<HTMLDivElement | null>(null);
   // HOME_SIMPLIFIED_V1
 
-  const { data: followRows = [] } = useQuery({
+  const {
+    data: followRows = [],
+    isPending: followsPending,
+    isError: followsError,
+    refetch: refetchFollows,
+  } = useQuery({
     queryKey: ["my-follows", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -509,7 +529,12 @@ function FeedPage() {
     staleTime: 5 * 60_000,
   });
 
-  const { data: nextTrip } = useQuery({
+  const {
+    data: nextTrip,
+    isPending: tripPending,
+    isError: tripError,
+    refetch: refetchTrip,
+  } = useQuery({
     // The home card must use the same persisted trips as the Carnet.
     // The `trips` prefix also lets Carnet create/delete invalidations refresh it immediately.
     queryKey: ["trips", user?.id, "home-next"],
@@ -585,7 +610,7 @@ function FeedPage() {
   const sentinel = useRef<HTMLDivElement | null>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = feed;
   useEffect(() => {
-    if (!sentinel.current) return;
+    if (!sentinel.current || feed.isFetchNextPageError) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && hasNextPage && !isFetchingNextPage) fetchNextPage();
@@ -594,7 +619,7 @@ function FeedPage() {
     );
     observer.observe(sentinel.current);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, feed.isFetchNextPageError]);
 
   useEffect(() => {
     if (loadSecondaryContent || !secondaryContentRef.current) return;
@@ -652,10 +677,6 @@ function FeedPage() {
     ).map((item) => ({ ...item, price_text: item.price_text || "Voir la source" }));
   }, [internetDeals, internetDiscoveries]);
 
-  const runSearch = () => {
-    const value = query.trim();
-    if (value) navigate({ to: "/search", search: { q: value } });
-  };
   const tabs: Array<{ key: FeedTab; label: string; icon: typeof Compass }> = [
     { key: "foryou", label: "Récent", icon: Compass },
     { key: "following", label: "Suivis", icon: Users },
@@ -667,216 +688,258 @@ function FeedPage() {
     <div className="app-page">
       <AppHeader />
       <main>
-        {!user && (
+        {!user && <HomeDiscovery />}
+        <div className="mx-auto grid max-w-6xl items-start gap-4 px-3 py-4 sm:gap-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,21rem)]">
+          {user && (
+            <section
+              aria-labelledby="home-stories-title"
+              className="surface-card min-w-0 px-4 py-3 lg:col-start-1"
+            >
+              <h2 id="home-stories-title" className="mb-3 font-display text-lg font-semibold">
+                Stories
+              </h2>
+              <StoriesBar followingIds={followingIds} />
+            </section>
+          )}
+          {user && (
+            <section
+              aria-label="Ton voyage"
+              className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+            >
+              <div className="phase2-trip-card surface-card overflow-hidden">
+                {tripPending ? (
+                  <div role="status" className="skeleton h-36">
+                    <span className="sr-only">Chargement de ton voyage</span>
+                  </div>
+                ) : tripError && !nextTrip ? (
+                  <div className="p-4 sm:p-5">
+                    <p>Impossible de charger ton prochain voyage.</p>
+                    <Button variant="outline" className="mt-3" onClick={() => void refetchTrip()}>
+                      Réessayer
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4 p-4 sm:p-5">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
+                        <CalendarDays className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-primary">
+                          {nextTrip ? "Prochain voyage" : "Carnet de voyage"}
+                        </p>
+                        {nextTrip ? (
+                          <>
+                            <h2 className="break-words font-display text-xl font-semibold">
+                              {[nextTrip.city, nextTrip.country].filter(Boolean).join(", ") ||
+                                nextTrip.title}
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              {new Date(`${nextTrip.starts_on}T12:00:00`).toLocaleDateString(
+                                "fr-FR",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                },
+                              )}{" "}
+                              →{" "}
+                              {new Date(`${nextTrip.ends_on}T12:00:00`).toLocaleDateString(
+                                "fr-FR",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                },
+                              )}
+                              {nextTrip.title ? ` · ${nextTrip.title}` : ""}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <h2 className="break-words font-display text-xl font-semibold">
+                              {homeProfile?.display_name
+                                ? `${homeProfile.display_name}, prépare ton prochain voyage`
+                                : "Prépare ton prochain voyage"}
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              {homeProfile?.interests?.length
+                                ? `Selon tes envies : ${homeProfile.interests.slice(0, 4).join(" · ")}`
+                                : "Ajoute une destination et tes centres d’intérêt pour personnaliser le Fil, la carte et Travel Match."}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button asChild className="min-h-11">
+                        {nextTrip ? (
+                          <Link to="/trips/$id" params={{ id: nextTrip.id }}>
+                            Ouvrir le carnet <ChevronRight aria-hidden="true" />
+                          </Link>
+                        ) : (
+                          <Link to="/trips" search={{ create: true }}>
+                            Créer un voyage <Plus aria-hidden="true" />
+                          </Link>
+                        )}
+                      </Button>
+                      {nextTrip ? (
+                        <>
+                          <Link
+                            to="/destinations/$slug"
+                            params={{ slug: slugifyDestination(nextTrip.country) }}
+                            className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-sm font-semibold"
+                          >
+                            Explorer la destination <MapPin className="h-4 w-4" />
+                          </Link>
+                          <AIContextActions
+                            destination={[nextTrip.city, nextTrip.country]
+                              .filter(Boolean)
+                              .join(", ")}
+                            freePrompt={`Donne-moi un conseil rapide pour préparer mon voyage à ${[nextTrip.city, nextTrip.country].filter(Boolean).join(", ") || nextTrip.title}.`}
+                            proPrompt={`Analyse mon voyage "${nextTrip.title}" dans mon carnet GlobeLink et propose les améliorations les plus utiles pour les journées, les trajets, le budget et les réservations.`}
+                            proMode="plan"
+                            tripId={nextTrip.id}
+                            freeLabel="Conseil rapide"
+                            proLabel="Optimiser avec IA+"
+                            compact
+                            className="basis-full"
+                          />
+                        </>
+                      ) : (
+                        <Link
+                          to="/intelligence"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-sm font-semibold"
+                        >
+                          Préparer avec l’IA <Sparkles className="h-4 w-4" />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
           <section
-            aria-labelledby="guest-home-title"
-            className="mx-auto max-w-6xl px-3 pt-3 sm:px-4 sm:pt-4"
+            className={
+              user ? "min-w-0 lg:col-start-1" : "col-span-full mx-auto w-full max-w-2xl min-w-0"
+            }
           >
-            <div className="surface-card flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:justify-between">
-              <div className="max-w-xl">
-                <h1
-                  id="guest-home-title"
-                  className="font-display text-2xl font-semibold sm:text-3xl"
-                >
-                  Prépare ton prochain voyage
-                </h1>
-                <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-                  Découvre des activités et des adresses, puis rassemble tes favoris dans ton carnet
-                  de voyage.
-                </p>
+            <div className="mb-4 flex items-end justify-between">
+              <div>
+                <FeedHeading className="mt-1 font-display text-3xl font-semibold">
+                  Fil d'actualité
+                </FeedHeading>
               </div>
-              <Button asChild size="lg" className="w-full sm:w-fit md:shrink-0">
-                <Link to="/destinations">
-                  Explorer une destination <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
             </div>
-          </section>
-        )}
-        <section className="mx-auto max-w-6xl px-3 pt-3 sm:px-4 sm:pt-4">
-          <div className="stories-card surface-card px-3 py-3">
-            <StoriesBar followingIds={followingIds} />
-          </div>
-        </section>
-
-
-        {user && (
-          <section className="mx-auto max-w-6xl px-3 pt-3 sm:px-4">
-            <div className="phase2-trip-card overflow-hidden rounded-[1.7rem] bg-gradient-to-r from-primary via-ocean-mid to-ocean-teal p-[1px] shadow-soft">
-              <div className="flex flex-col gap-4 rounded-[calc(1.7rem-1px)] bg-card/95 p-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:p-5">
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
-                    <CalendarDays className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                      Ton espace Voyage
-                    </p>
-                    {nextTrip ? (
-                      <>
-                        <h2 className="truncate font-display text-xl font-semibold">
-                          Prochain voyage ·{" "}
-                          {[nextTrip.city, nextTrip.country]
-                            .filter(Boolean)
-                            .join(", ")}
-                        </h2>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {new Date(`${nextTrip.starts_on}T12:00:00`).toLocaleDateString("fr-FR", {
-                            day: "numeric",
-                            month: "short",
-                          })}{" "}
-                          →{" "}
-                          {new Date(`${nextTrip.ends_on}T12:00:00`).toLocaleDateString("fr-FR", {
-                            day: "numeric",
-                            month: "short",
-                          })}
-                          {nextTrip.title ? ` · ${nextTrip.title}` : ""}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <h2 className="truncate font-display text-xl font-semibold">
-                          {homeProfile?.display_name
-                            ? `${homeProfile.display_name}, prépare ton prochain voyage`
-                            : "Prépare ton prochain voyage"}
-                        </h2>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {homeProfile?.interests?.length
-                            ? `Selon tes envies : ${homeProfile.interests.slice(0, 4).join(" · ")}`
-                            : "Ajoute une destination et tes centres d’intérêt pour personnaliser le Fil, la carte et Travel Match."}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Link
-                    to="/trips"
-                    className="inline-flex h-10 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground"
+            <div className="feed-tabs sticky top-16 z-20 -mx-3 mb-5 border-b border-border/60 bg-background/95 px-3 backdrop-blur sm:-mx-4 sm:px-4">
+              <div className="grid grid-cols-3 gap-1 py-1.5">
+                {tabs.map(({ key, label, icon: Icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={tab === key}
+                    onClick={() => setTab(key)}
+                    className={`relative min-h-11 rounded-xl px-1 py-2 text-sm font-semibold ${tab === key ? "bg-secondary text-foreground" : "text-muted-foreground"}`}
                   >
-                    {nextTrip ? "Ouvrir Voyage" : "Créer mon voyage"}
-                    <ChevronRight className="h-4 w-4" />
-                  </Link>
-                  {nextTrip ? (
-                    <>
-                      <Link
-                        to="/destinations/$slug"
-                        params={{ slug: slugifyDestination(nextTrip.country) }}
-                        className="inline-flex h-10 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold"
-                      >
-                        Explorer la destination <MapPin className="h-4 w-4" />
-                      </Link>
-                      <AIContextActions
-                        destination={[nextTrip.city, nextTrip.country].filter(Boolean).join(", ")}
-                        freePrompt={`Donne-moi un conseil rapide pour préparer mon voyage à ${[nextTrip.city, nextTrip.country].filter(Boolean).join(", ") || nextTrip.title}.`}
-                        proPrompt={`Analyse mon voyage "${nextTrip.title}" dans mon carnet GlobeLink et propose les améliorations les plus utiles pour les journées, les trajets, le budget et les réservations.`}
-                        proMode="plan"
-                        tripId={nextTrip.id}
-                        freeLabel="Conseil rapide"
-                        proLabel="Optimiser avec IA+"
-                        compact
-                        className="basis-full"
-                      />
-                    </>
-                  ) : (
-                    <Link
-                      to="/intelligence"
-                      className="inline-flex h-10 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold"
-                    >
-                      Préparer avec l’IA <Sparkles className="h-4 w-4" />
-                    </Link>
-                  )}
-                </div>
+                    <span className="flex items-center justify-center gap-1.5">
+                      <Icon className="h-4 w-4" />
+                      {label}
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
-          </section>
-        )}
 
-        <section className="mx-auto max-w-2xl px-3 py-6 sm:px-4 sm:py-8">
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                <Compass className="h-4 w-4" /> Communauté
+            {tab === "following" && !user ? (
+              <AccountNotice text="Connecte-toi pour voir les publications des voyageurs que tu suis." />
+            ) : feed.isError && !posts.length ? (
+              <EmptyState text="Le fil d’actualité est momentanément indisponible.">
+                <Button variant="outline" className="min-h-11" onClick={() => void feed.refetch()}>
+                  Réessayer
+                </Button>
+              </EmptyState>
+            ) : feed.isLoading || (tab === "following" && followsPending) ? (
+              <div role="status" className="space-y-5">
+                <span className="sr-only">Chargement des publications</span>
+                <PostCardSkeleton />
+                <PostCardSkeleton />
               </div>
-              <FeedHeading className="mt-1 font-display text-3xl font-semibold">
-                Fil d'actualité
-              </FeedHeading>
-            </div>
-          </div>
-          <div className="feed-tabs sticky top-16 z-20 -mx-3 mb-5 border-b border-border/60 bg-background/95 px-3 backdrop-blur sm:-mx-4 sm:px-4">
-            <div className="grid grid-cols-3 gap-1 py-1.5">
-              {tabs.map(({ key, label, icon: Icon }) => (
-                <button
-                  key={key}
-                  onClick={() => setTab(key)}
-                  className={`relative rounded-xl px-2 py-2.5 text-xs font-semibold sm:text-sm ${tab === key ? "bg-secondary text-foreground" : "text-muted-foreground"}`}
+            ) : tab === "following" && followsError ? (
+              <EmptyState text="Impossible de charger tes abonnements.">
+                <Button
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => void refetchFollows()}
                 >
-                  <span className="flex items-center justify-center gap-1.5">
-                    <Icon className="h-4 w-4" />
-                    {label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {tab === "following" && !user && (
-            <AccountNotice text="Connecte-toi pour voir uniquement les publications des voyageurs suivis." />
-          )}
-          {tab === "following" && user && followingIds.size === 0 && (
-            <EmptyState text="Tu ne suis encore personne. Découvre les membres ci-dessous." />
-          )}
-          {tab === "nearby" && !userLocation && !locationDenied && (
-            <EmptyState text="Autorise la localisation pour afficher les publications à moins de 100 km." />
-          )}
-          {tab === "nearby" && locationDenied && (
-            <EmptyState text="Localisation refusée. Active-la dans les réglages du navigateur pour utiliser ce filtre." />
-          )}
-
-          {feed.isLoading ? (
-            <div className="space-y-5">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <PostCardSkeleton key={index} />
-              ))}
-            </div>
-          ) : posts.length === 0 ? (
-            <EmptyState text="Aucune publication réelle à afficher pour le moment." />
-          ) : (
-            <div className="feed-list space-y-5">
-              {posts.map((post: any) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-          )}
-          <div ref={sentinel} className="h-8" />
-          {feed.isFetchingNextPage && <PostCardSkeleton />}
-        </section>
+                  Réessayer
+                </Button>
+              </EmptyState>
+            ) : posts.length === 0 ? (
+              <EmptyState
+                text={
+                  tab === "following" && !followingIds.size
+                    ? "Tu ne suis encore aucun voyageur."
+                    : "Aucune publication à afficher ici pour le moment."
+                }
+              >
+                <Button asChild variant="outline" className="min-h-11">
+                  {tab === "following" ? (
+                    <Link to="/search">Trouver des voyageurs</Link>
+                  ) : (
+                    <Link to="/destinations">Explorer les destinations</Link>
+                  )}
+                </Button>
+              </EmptyState>
+            ) : (
+              <div className="feed-list space-y-5">
+                {posts.map((post: any) => (
+                  <PostCard key={post.id} post={post} />
+                ))}
+              </div>
+            )}
+            {tab === "nearby" && !userLocation && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                {locationDenied
+                  ? "Autorise la localisation dans les réglages du navigateur pour voir les publications près de toi."
+                  : "Autorise la localisation pour affiner les résultats à moins de 100 km de toi."}
+              </p>
+            )}
+            {feed.isFetchNextPageError && (
+              <EmptyState text="Impossible de charger la suite des publications.">
+                <Button variant="outline" className="min-h-11" onClick={() => void fetchNextPage()}>
+                  Réessayer
+                </Button>
+              </EmptyState>
+            )}
+            <div ref={sentinel} className="h-8" />
+            {feed.isFetchingNextPage && <PostCardSkeleton />}
+          </section>
+        </div>
 
         <div ref={secondaryContentRef} className="h-px" aria-hidden="true" />
         {loadSecondaryContent && (
           <section className="catalog-after-feed border-y border-border/60 bg-card/25 py-8 sm:py-12">
-          <div className="mx-auto max-w-6xl space-y-10 px-3 sm:px-4">
-            <CatalogSection
-              title="Sélection du moment"
-              subtitle={`Lieux et activités réels sélectionnés aujourd’hui · ${dailyRefreshLabel()}`}
-              icon={<Flame className="h-4 w-4" />}
-              items={offerItems}
-              loading={dealsLoading || discoveriesLoading}
-              kind="deal"
-              cta={{ label: "Voir la sélection", to: "/deals" }}
-            />
-            <CatalogSection
-              title="Activités populaires"
-              subtitle="Attractions et activités vérifiées par Google Places · événements vérifiés par Ticketmaster"
-              icon={<Sparkles className="h-4 w-4" />}
-              items={discoveryGroups.activity}
-              loading={discoveriesLoading}
-              kind="activity"
-              cta={{ label: "Tous les pays", to: "/activities" }}
-            />
-          </div>
-        </section>
-
+            <div className="mx-auto max-w-6xl space-y-10 px-3 sm:px-4">
+              <CatalogSection
+                title="Sélection du moment"
+                subtitle={`Lieux et activités réels sélectionnés aujourd’hui · ${dailyRefreshLabel()}`}
+                icon={<Flame className="h-4 w-4" />}
+                items={offerItems}
+                loading={dealsLoading || discoveriesLoading}
+                kind="deal"
+                cta={{ label: "Voir la sélection", to: "/deals" }}
+              />
+              <CatalogSection
+                title="Activités populaires"
+                subtitle="Attractions et activités vérifiées par Google Places · événements vérifiés par Ticketmaster"
+                icon={<Sparkles className="h-4 w-4" />}
+                items={discoveryGroups.activity}
+                loading={discoveriesLoading}
+                kind="activity"
+                cta={{ label: "Tous les pays", to: "/activities" }}
+              />
+            </div>
+          </section>
         )}
       </main>
       <footer className="border-t border-border py-8 text-center text-xs text-muted-foreground">
@@ -994,10 +1057,10 @@ function CatalogSection({
     <div className="catalog-section">
       <div className="mb-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-            {icon} Sélection réelle
-          </div>
-          <h2 className="mt-1 font-display text-2xl font-semibold leading-tight sm:text-3xl">
+          <h2 className="flex items-center gap-2 font-display text-2xl font-semibold leading-tight sm:text-3xl">
+            <span aria-hidden="true" className="text-primary">
+              {icon}
+            </span>{" "}
             {title}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
@@ -1007,7 +1070,7 @@ function CatalogSection({
         {cta && (
           <Link
             to={cta.to}
-            className="hidden min-h-10 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-primary sm:inline-flex"
+            className="hidden min-h-11 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-primary sm:inline-flex"
           >
             {cta.label}
             <ArrowRight className="h-3.5 w-3.5" />
@@ -1034,14 +1097,13 @@ function CatalogSection({
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-background/60 p-6 text-center text-sm text-muted-foreground">
-          La collecte n’a pas encore trouvé de résultat pour cette rubrique. Elle réessaiera
-          automatiquement.
+          Aucune sélection disponible pour le moment.
         </div>
       )}
       {cta && (
         <Link
           to={cta.to}
-          className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-primary sm:hidden"
+          className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-primary sm:hidden"
         >
           {cta.label}
           <ArrowRight className="h-3.5 w-3.5" />
@@ -1067,7 +1129,7 @@ function CatalogCard({
   return (
     <article className="catalog-home-card group overflow-hidden">
       <Link to={destination} params={{ slug: item.slug }} className="block">
-        <div className="relative aspect-[4/3] overflow-hidden bg-secondary sm:aspect-[3/4]">
+        <div className="aspect-[4/3] overflow-hidden bg-secondary">
           <CatalogImage
             item={item}
             priority={priority}
@@ -1079,42 +1141,28 @@ function CatalogCard({
               country: item.country,
               website: catalogOfficialWebsite(item),
             }}
-            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-          <span className="absolute right-2 top-2 max-w-[75%] truncate rounded-full bg-black/55 px-2 py-1 text-[9px] font-medium text-white backdrop-blur-sm">
-            {catalogSourceLabel(item)}
-          </span>
-          {offerMode && (
-            <span className="absolute left-2 top-2 rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground shadow-soft">
-              {actualDeal ? item.category || "Offre" : "Source vérifiable"}
-            </span>
-          )}
-          <div className="absolute inset-x-0 bottom-0 p-3 text-white sm:p-4">
-            <h3 className="line-clamp-2 font-display text-lg font-semibold leading-tight">
-              {item.title}
-            </h3>
-            <p className="mt-1 flex items-center gap-1 truncate text-xs text-white/80">
-              <MapPin className="h-3 w-3 shrink-0" />
-              {itemLocation(item) || "En ligne"}
-            </p>
-            <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-              {offerMode ? (
-                <span className="font-semibold text-white">{itemPrice(item)}</span>
-              ) : item.rating != null ? (
-                <span className="inline-flex items-center gap-1">
-                  <Star className="h-3 w-3 fill-amber-300 text-amber-300" />
-                  {Number(item.rating).toFixed(1)}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-white/75">
-                  <RefreshCw className="h-3 w-3" /> Actualisé
-                </span>
-              )}
+        </div>
+        <div className="space-y-2 p-3 sm:p-4">
+          <h3 className="line-clamp-2 min-h-[2.5em] font-display text-lg font-semibold leading-tight group-hover:underline">
+            {item.title}
+          </h3>
+          <p className="flex items-center gap-1 text-sm text-muted-foreground">
+            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{itemLocation(item) || "En ligne"}</span>
+          </p>
+          <div className="flex min-h-5 flex-wrap items-center gap-x-3 text-sm">
+            {offerMode ? (
+              <span className="font-semibold">{itemPrice(item)}</span>
+            ) : item.rating != null ? (
               <span className="inline-flex items-center gap-1 font-semibold">
-                Voir <ExternalLink className="h-3 w-3" />
+                <Star className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span className="sr-only">Note sur 5</span>
+                {Number(item.rating).toFixed(1)}
               </span>
-            </div>
+            ) : null}
+            <span className="text-muted-foreground">{catalogSourceLabel(item)}</span>
           </div>
         </div>
       </Link>
@@ -1135,17 +1183,18 @@ function CatalogCard({
           compact
           size="sm"
           variant="ghost"
-          className="w-full rounded-xl"
+          className="min-h-11 w-full rounded-xl"
         />
       </div>
     </article>
   );
 }
 
-function EmptyState({ text }: { text: string }) {
+function EmptyState({ text, children }: { text: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border p-7 text-center text-sm text-muted-foreground">
-      {text}
+    <div className="rounded-2xl border border-dashed border-border bg-card p-5 text-center text-base text-muted-foreground">
+      <p>{text}</p>
+      {children && <div className="mt-3">{children}</div>}
     </div>
   );
 }
