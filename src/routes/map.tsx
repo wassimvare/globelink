@@ -1739,14 +1739,14 @@ function PlaceSheet({
 
               <AIContextActions
                 destination={[place.city, place.country].filter(Boolean).join(", ")}
-                freePrompt={`Que dois-je savoir sur ${place.name} avant d’y aller ? Donne-moi des conseils rapides et pratiques, en tenant compte de ${[place.city, place.country].filter(Boolean).join(", ") || "sa destination"}.`}
+                freePrompt={place.city ? `que faire à ${place.city}` : place.name}
                 proPrompt={
                   place.category === "hotel"
                     ? `Compare ${place.name} aux meilleurs hébergements proches pour mon voyage : emplacement, prix indicatifs, avantages, limites, alternatives et verdict.`
                     : `Recherche et vérifie ${place.name} pour mon voyage : intérêt, horaires ou conditions à confirmer, prix indicatifs, alternatives proches et conseil final.`
                 }
                 proMode={place.category === "hotel" ? "compare" : "research"}
-                freeLabel="Demander à GlobeLink"
+                freeLabel="Autour de ce lieu"
                 proLabel={place.category === "hotel" ? "Comparer avec IA+" : "Vérifier avec IA+"}
                 className="mt-3"
                 compact

@@ -409,10 +409,10 @@ function DestinationDetail({ slug }: { slug: string }) {
               />
               <AIContextActions
                 destination={[catalogCity, country].filter(Boolean).join(", ")}
-                freePrompt={`Donne-moi les meilleurs conseils rapides pour préparer un voyage à ${title}, avec les incontournables et les erreurs à éviter.`}
+                freePrompt={`que faire à ${title}`}
                 proPrompt={`Recherche et organise un voyage à ${title}. Compare les meilleurs quartiers, hôtels, restaurants et activités adaptés à mes dates et à mon budget.`}
                 proMode="research"
-                freeLabel="Demander à GlobeLink"
+                freeLabel="Chercher avec GlobeLink"
                 proLabel="Préparer avec IA+"
                 dark
               />
@@ -792,7 +792,7 @@ function CatalogRail({
                   {item.kind === "hotel" && (
                     <AIContextActions
                       destination={itemLocation(item)}
-                      freePrompt={`Donne-moi un avis général sur l’emplacement de ${item.title} pour un voyage.`}
+                      freePrompt={item.city ? `restaurants à ${item.city}` : item.title}
                       proPrompt={`Compare ${item.title} avec les meilleurs hébergements proches pour mon voyage : prix indicatifs, quartier, transports, avantages, limites, alternatives et verdict.`}
                       proMode="compare"
                       proLabel="Comparer avec IA+"

@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { attributionLine, catalogItemAttribution } from "./source-attribution";
+
+describe("catalogItemAttribution", () => {
+  it("attribue OpenStreetMap sous ODbL", () => {
+    const attribution = catalogItemAttribution({
+      provider: "openstreetmap",
+      source_url: "https://www.openstreetmap.org/node/1",
+    });
+    expect(attribution.license).toBe("ODbL 1.0");
+    expect(attribution.licenseUrl).toBe("https://www.openstreetmap.org/copyright");
+    expect(attributionLine(attribution)).toBe(
+      "OpenStreetMap · Contributeurs OpenStreetMap · ODbL 1.0",
+    );
+  });
+
+  it("attribue Wikivoyage sous CC BY-SA et Wikidata sous CC0", () => {
+    expect(
+      catalogItemAttribution({ provider: "wikivoyage", tags: { wikivoyage_lang: "en" } }),
+    ).toMatchObject({ sourceLabel: "Wikivoyage (en)", license: "CC BY-SA 4.0" });
+    expect(catalogItemAttribution({ provider: "wikidata" }).license).toBe("CC0 1.0");
+  });
+
+  it("garde la licence propre à chaque image Wikimedia", () => {
+    const attribution = catalogItemAttribution({
+      provider: "openstreetmap",
+      tags: {
+        catalog_image_source_url: "https://commons.wikimedia.org/wiki/File:A.jpg",
+        catalog_image_license: "CC BY-SA 3.0",
+        catalog_image_attribution: "Jane Doe",
+      },
+    });
+    expect(attribution.image).toEqual({
+      license: "CC BY-SA 3.0",
+      licenseUrl: null,
+      author: "Jane Doe",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:A.jpg",
+    });
+  });
+
+  it("n'invente pas de licence pour une source inconnue et refuse les liens non https", () => {
+    const attribution = catalogItemAttribution({
+      provider: "autre",
+      source_url: "http://exemple.org/x",
+    });
+    expect(attribution.sourceUrl).toBeNull();
+    expect(attribution.license).toContain("à vérifier");
+  });
+});

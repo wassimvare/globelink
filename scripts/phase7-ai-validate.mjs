@@ -23,17 +23,24 @@ const mapUi = read("src/routes/map.tsx");
 const countrySheet = read("src/components/CountrySheet.tsx");
 const homeUi = read("src/routes/index.tsx");
 
+// Depuis la version zéro coût, l'offre gratuite est la « Recherche GlobeLink » :
+// un moteur PostgreSQL à règles, sans modèle d'IA ni quota IA.
+const searchServer = read("src/lib/search/globelink-search.server.ts");
 check(
-  "IA gratuite garde un périmètre explicite",
+  "La recherche gratuite garde un périmètre explicite",
   capabilities.includes("FREE_AI_CAPABILITIES") &&
     freeServer.includes("detectPremiumIntent") &&
     freeServer.includes('tier: "free"') &&
-    freeServer.includes("reserve_free_ai_usage"),
+    freeServer.includes("answerGlobeLinkSearch") &&
+    !freeServer.includes("ai-gateway.server") &&
+    !freeServer.includes("reserve_free_ai_usage("),
 );
 check(
-  "IA gratuite ne prétend pas lire le carnet ou le temps réel",
-  freeServer.includes("Tu ne consultes pas le carnet GlobeLink") &&
-    freeServer.includes("tu n'effectues pas de recherche web approfondie ou en temps réel"),
+  "La recherche gratuite ne se présente pas comme une IA et rappelle que rien n'est garanti",
+  searchServer.includes("Aucun modèle d'IA") &&
+    read("src/lib/search/answer-composer.ts").includes("SEARCH_CAUTION") &&
+    freeUi.includes("ce n’est pas une intelligence artificielle") &&
+    freeUi.includes("SearchResultCards"),
 );
 check(
   "Le passage vers IA+ est contextuel",
@@ -59,8 +66,8 @@ check(
     proServer.includes('.from("trip_days")') &&
     proServer.includes('.from("trip_entries")') &&
     ((proServer.includes("const dayNumber =") &&
-      proServer.includes('title: `IA+ · Jour ${dayNumber}`')) ||
-      proServer.includes('title: `IA+ · Jour ${index + 1}`')),
+      proServer.includes("title: `IA+ · Jour ${dayNumber}`")) ||
+      proServer.includes("title: `IA+ · Jour ${index + 1}`")),
 );
 check(
   "IA+ applique les budgets comme prévisions séparées",
@@ -80,7 +87,6 @@ check(
     tests.includes("sépare strictement les programmes par date") &&
     tests.includes("prévisions quotidiennes"),
 );
-
 
 check(
   "GlobeLink expose strictement deux offres IA",
@@ -104,8 +110,7 @@ check(
 );
 check(
   "Les sélections d’hôtels proposent la comparaison IA+",
-  destinationUi.includes("Comparer avec IA+") &&
-    countrySheet.includes("Comparer avec IA+"),
+  destinationUi.includes("Comparer avec IA+") && countrySheet.includes("Comparer avec IA+"),
 );
 check(
   "Explorer utilise une IA contextuelle au lieu d’un raccourci IA+ générique",
@@ -115,8 +120,7 @@ check(
 );
 check(
   "L’accueil transmet le prochain voyage à IA+",
-  homeUi.includes("tripId={nextTrip.id}") &&
-    homeUi.includes("Optimiser avec IA+"),
+  homeUi.includes("tripId={nextTrip.id}") && homeUi.includes("Optimiser avec IA+"),
 );
 check(
   "Le passage du gratuit à IA+ conserve la demande",

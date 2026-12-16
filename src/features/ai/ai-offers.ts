@@ -2,9 +2,9 @@ export const AI_OFFERS = {
   free: {
     id: "free",
     label: "Gratuit",
-    productName: "GlobeLink IA",
+    productName: "Recherche GlobeLink",
     route: "/ai-trip" as const,
-    role: "Inspiration et conseils simples",
+    role: "Recherche dans le catalogue ouvert, sans IA",
   },
   plus: {
     id: "plus",

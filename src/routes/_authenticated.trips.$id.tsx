@@ -380,11 +380,11 @@ function TripDetail() {
               </div>
               <AIContextActions
                 destination={[trip.city, trip.country].filter(Boolean).join(", ")}
-                freePrompt={`Donne-moi des conseils généraux pour un voyage à ${[trip.city, trip.country].filter(Boolean).join(", ") || trip.title}, notamment pour organiser mes journées efficacement.`}
+                freePrompt={`que faire à ${trip.city || trip.title}`}
                 proPrompt={`Analyse le voyage "${trip.title}" dans mon carnet GlobeLink et organise ou réorganise mes journées de façon réaliste, en réduisant les trajets et en respectant mon budget.`}
                 proMode="plan"
                 tripId={id}
-                freeLabel="Conseil rapide"
+                freeLabel="Lieux à découvrir"
                 proLabel="Organiser ce voyage avec IA+"
                 compact
               />

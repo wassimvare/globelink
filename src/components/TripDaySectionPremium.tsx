@@ -566,6 +566,9 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
     .map((entry) => String(entry.title ?? "").trim())
     .filter(Boolean)
     .slice(0, 6);
+  const dayCity = [...otherEntries, ...allEntries]
+    .map((entry) => String(entry.city ?? "").trim())
+    .find(Boolean);
   const dayContext = dayPlaces.length
     ? ` Les éléments déjà prévus sont : ${dayPlaces.join(", ")}.`
     : " La journée est encore vide.";
@@ -640,15 +643,15 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
 
             <div className="mt-4 rounded-2xl border border-violet-400/20 bg-gradient-to-r from-violet-500/[0.06] to-cyan-500/[0.05] p-3">
               <div className="mb-2 text-xs font-semibold text-violet-500">
-                GlobeLink IA · cette journée
+                Recherche GlobeLink et IA+ · cette journée
               </div>
               <AIContextActions
-                destination={dateLabel}
-                freePrompt={`Aide-moi à améliorer ma journée du ${dateLabel} avec des conseils simples et réalistes.${dayContext}`}
+                destination={dayCity || undefined}
+                freePrompt={dayCity ? `que faire à ${dayCity}` : ""}
                 proPrompt={`Organise précisément uniquement la journée du ${dateLabel} (${day}) dans mon voyage GlobeLink, sans réécrire les autres journées. Lis mon carnet, tiens compte des étapes déjà prévues, des trajets et du budget restant. Réorganise les horaires et les lieux déjà prévus sans les refacturer et propose des alternatives économiques. Ne change pas les autres journées.${dayContext}`}
                 proMode="plan"
                 tripId={tripId}
-                freeLabel="Conseil pour cette journée"
+                freeLabel="Lieux à découvrir"
                 proLabel="Organiser ma journée avec IA+"
                 compact
               />

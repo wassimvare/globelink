@@ -768,11 +768,11 @@ function FeedPage() {
                       </Link>
                       <AIContextActions
                         destination={[nextTrip.city, nextTrip.country].filter(Boolean).join(", ")}
-                        freePrompt={`Donne-moi un conseil rapide pour préparer mon voyage à ${[nextTrip.city, nextTrip.country].filter(Boolean).join(", ") || nextTrip.title}.`}
+                        freePrompt={`que faire à ${nextTrip.city || nextTrip.title}`}
                         proPrompt={`Analyse mon voyage "${nextTrip.title}" dans mon carnet GlobeLink et propose les améliorations les plus utiles pour les journées, les trajets, le budget et les réservations.`}
                         proMode="plan"
                         tripId={nextTrip.id}
-                        freeLabel="Conseil rapide"
+                        freeLabel="Lieux à découvrir"
                         proLabel="Optimiser avec IA+"
                         compact
                         className="basis-full"

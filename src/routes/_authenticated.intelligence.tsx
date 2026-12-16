@@ -21,11 +21,11 @@ import { AI_OFFERS } from "@/features/ai/ai-offers";
 export const Route = createFileRoute("/_authenticated/intelligence")({
   head: () => ({
     meta: [
-      { title: "GlobeLink IA — Choisir ton assistant" },
+      { title: "GlobeLink — Recherche gratuite et IA+" },
       {
         name: "description",
         content:
-          "Choisis entre GlobeLink IA gratuit pour trouver des idées et IA+ pour rechercher, comparer et organiser ton voyage avec ton carnet.",
+          "Choisis entre la Recherche GlobeLink gratuite et IA+ pour organiser ton voyage avec ton carnet.",
       },
     ],
   }),
@@ -33,11 +33,11 @@ export const Route = createFileRoute("/_authenticated/intelligence")({
 });
 
 const FREE_FEATURES = [
-  "Questions et conseils rapides",
-  "Idées de destinations",
-  "Exemple de journée",
-  "Conseils généraux sur le budget et l’organisation",
-  "40 demandes de chat par jour",
+  "Recherche en langage courant (« resto pas cher à Lisbonne »)",
+  "Restaurants, hébergements, musées, nature",
+  "Filtres budget, accessibilité, ouvert maintenant",
+  "Source et licence affichées sur chaque fiche",
+  "Sans intelligence artificielle, sans quota payant",
 ];
 
 const PRO_FEATURES = [
@@ -92,7 +92,7 @@ function IntelligencePage() {
                 <div>
                   <div className="text-xl font-bold text-cyan-500">{AI_OFFERS.free.label}</div>
                   <p className="mt-0.5 text-sm text-muted-foreground">
-                    Pour t’inspirer et préparer les grandes lignes.
+                    Pour trouver des lieux dans le catalogue ouvert de GlobeLink.
                   </p>
                 </div>
               </div>
@@ -107,12 +107,12 @@ function IntelligencePage() {
               </div>
 
               <div className="mt-5 rounded-2xl border border-border/60 bg-background/55 p-3 text-xs leading-relaxed text-muted-foreground">
-                <strong className="text-foreground">Ce que le gratuit ne fait pas :</strong> il ne consulte pas ton carnet et ne recherche pas les prix, disponibilités ou établissements en temps réel.
+                <strong className="text-foreground">Ce que la recherche gratuite ne fait pas :</strong> ce n’est pas une IA ; elle ne consulte pas ton carnet et ne garantit ni prix, ni horaires, ni disponibilités.
               </div>
 
               <Button asChild variant="outline" className="mt-5 w-full rounded-2xl border-cyan-400/30">
                 <Link to={AI_OFFERS.free.route}>
-                  <Wand2 className="mr-2 h-4 w-4" /> Utiliser l’IA gratuite
+                  <Wand2 className="mr-2 h-4 w-4" /> Utiliser la recherche gratuite
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>

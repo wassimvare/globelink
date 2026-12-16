@@ -517,7 +517,7 @@ function friendlyRoute(route: string) {
     "/trips": "Voyage",
     "/match": "Travel Match",
     "/ai-pro": "GlobeLink IA+",
-    "/ai-trip": "GlobeLink IA",
+    "/ai-trip": "Recherche GlobeLink",
     "/intelligence": "GlobeLink IA",
   };
   if (labels[route]) return labels[route];
