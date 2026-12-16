@@ -192,6 +192,21 @@ function costProfile(context: TravelPriceEstimateContext): CostProfile {
   return COST_PROFILES.standard;
 }
 
+/** Fourchettes de coût (EUR) du profil de la destination, pour le planificateur à règles. */
+export function travelCostBands(context: TravelPriceEstimateContext) {
+  const profile = costProfile(context);
+  return {
+    label: profile.label,
+    hotel: profile.hotel,
+    meal: profile.meal,
+    activity: profile.activity,
+    publicActivity: profile.publicActivity,
+    localTransport: profile.localTransport,
+    transfer: profile.transfer,
+    rooms: roomCount(context),
+  };
+}
+
 function multiplyBand(band: PriceBand, count: number): PriceBand {
   return [Math.round(band[0] * count), Math.round(band[1] * count)];
 }

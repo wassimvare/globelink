@@ -141,7 +141,7 @@ function AdminPage() {
           </TabsTrigger>
           <TabsTrigger value="places">
             <MapPin className="mr-2 h-4 w-4" />
-            Lieux IA
+            Lieux à valider
           </TabsTrigger>
           <TabsTrigger value="catalog">
             <Database className="mr-2 h-4 w-4" />
@@ -966,7 +966,8 @@ const AI_RECOMMENDATION_CONFIG = {
   },
   manual_review: {
     label: "Vérifier manuellement",
-    description: "L'IA n'a pas assez d'éléments fiables pour conseiller une validation directe.",
+    description:
+      "L'analyse automatique n'a pas assez d'éléments fiables pour conseiller une validation directe.",
     className: "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200",
     icon: ShieldAlert,
   },
@@ -996,6 +997,15 @@ function getAiRecommendation(place: any): AiRecommendation {
 
 const MODERATION_FLAG_LABELS: Record<string, string> = {
   analyse_auto_locale: "Analyse automatique locale",
+  analyse_regles: "Analyse par règles",
+  coordonnees_incoherentes: "Coordonnées incohérentes",
+  coordonnees_nulles: "Coordonnées absentes (0,0)",
+  doublon_probable: "Doublon probable",
+  deja_au_catalogue: "Déjà au catalogue",
+  lien_suspect: "Lien suspect",
+  donnees_personnelles: "Données personnelles",
+  publicite_abusive: "Publicité possible",
+  texte_a_verifier: "Texte à vérifier",
   modele_ia_indisponible: "Analyse automatique locale",
   modele_ia_secours: "Analyse automatique locale",
   ville_trouvee: "Localité confirmée",
@@ -1012,9 +1022,9 @@ const MODERATION_FLAG_LABELS: Record<string, string> = {
   description_courte: "Description courte",
   photo_presente: "Photo présente",
   photo_absente: "Photo absente",
-  gemini_cle_invalide: "Clé Gemini invalide",
-  gemini_non_configure: "Gemini non configuré",
-  gemini_api_a_verifier: "API Gemini à vérifier",
+  gemini_cle_invalide: "Ancienne analyse (à relancer)",
+  gemini_non_configure: "Ancienne analyse (à relancer)",
+  gemini_api_a_verifier: "Ancienne analyse (à relancer)",
   contenu_illegal: "Contenu illégal possible",
   contenu_sexuel: "Contenu adulte possible",
   haine_violence: "Violence/haine possible",
@@ -1131,7 +1141,7 @@ function PlaceReviewsTab() {
                 <div className={`mt-3 rounded-xl border p-3 ${recommendation.className}`}>
                   <p className="flex items-center gap-2 text-sm font-bold">
                     <RecommendationIcon className="h-4 w-4" />
-                    Recommandation IA : {recommendation.label}
+                    Recommandation automatique : {recommendation.label}
                   </p>
                   <p className="mt-1 text-xs opacity-90">{recommendation.description}</p>
                   <p className="mt-2 text-[11px] font-medium opacity-80">

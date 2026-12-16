@@ -49,10 +49,16 @@ describe("confidentialité de la modération IA des lieux", () => {
     expect(mapRoute).not.toContain('.select("*")');
   });
 
-  it("demande à Gemini une recommandation de décision explicite", () => {
-    expect(moderationSource).toContain('"recommendation":"approve|manual_review|reject"');
-    expect(moderationSource).toContain("recommandation_accepter");
-    expect(moderationSource).toContain("recommandation_verifier");
-    expect(moderationSource).toContain("recommandation_refuser");
+  it("produit une recommandation de décision explicite par règles, sans IA", () => {
+    const rulesSource = readFileSync(
+      new URL("./moderation/place-rules.ts", import.meta.url),
+      "utf8",
+    );
+    expect(moderationSource).toContain("reviewPlaceByRules");
+    expect(moderationSource).not.toContain("ai-gateway");
+    expect(moderationSource).not.toMatch(/gemini/i);
+    expect(rulesSource).toContain("recommandation_accepter");
+    expect(rulesSource).toContain("recommandation_verifier");
+    expect(rulesSource).toContain("recommandation_refuser");
   });
 });

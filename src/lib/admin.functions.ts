@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   moderationStatusFromAiReview,
-  reviewPlaceWithAi,
+  reviewPlaceWithRules,
   type SubmitPlaceInput,
 } from "@/lib/place-moderation.functions";
 
@@ -578,7 +578,7 @@ function cleanModerationReason(value: unknown, max = 500) {
 async function getPrivatePlaceModerationDb() {
   if (typeof process === "undefined" || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error(
-      "La modération IA privée nécessite SUPABASE_SERVICE_ROLE_KEY côté serveur. Lance CONFIGURER_PROJET_SUPABASE.bat et ajoute la clé serveur.",
+      "La modération automatique privée nécessite SUPABASE_SERVICE_ROLE_KEY côté serveur. Lance CONFIGURER_PROJET_SUPABASE.bat et ajoute la clé serveur.",
     );
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -608,7 +608,10 @@ async function fillMissingPlaceAiReviews(db: any, rows: any[]) {
     .slice(0, 5);
 
   for (const place of candidates) {
-    const aiReview = await reviewPlaceWithAi(toPlaceReviewInput(place));
+    const aiReview = await reviewPlaceWithRules(toPlaceReviewInput(place), {
+      db,
+      excludeId: String(place.id),
+    });
     const now = new Date().toISOString();
     const payload = {
       moderation_status: moderationStatusFromAiReview(aiReview),

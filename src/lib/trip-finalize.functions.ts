@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText } from "ai";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { composeTripSummary } from "./planner/trip-summary";
 import { isInternalJournalEntry } from "@/features/travel/day-program";
 import { buildTripDateRange } from "@/features/travel/trip-journey";
 
@@ -93,35 +92,17 @@ export const finalizeTrip = createServerFn({ method: "POST" })
       route: geo.map((g) => [g.lat, g.lng]),
     };
 
-    // AI summary
-    let summary = trip.summary ?? "";
-    try {
-      const key = process.env.LOVABLE_API_KEY;
-      if (key) {
-        const gateway = createLovableAiGatewayProvider(key);
-        const model = gateway("google/gemini-3-flash-preview");
-        const digest = {
-          trip: { title: trip.title, country: trip.country, city: trip.city },
-          stats,
-          highlights: userEntries.slice(0, 40).map((e) => ({
-            day: e.visited_on,
-            kind: e.kind,
-            title: e.title,
-            city: e.city,
-            notes: e.notes?.slice(0, 200),
-            rating: e.rating,
-          })),
-          moods: (days ?? []).map((d) => ({ day: d.day_date, mood: d.mood, headline: d.headline })),
-        };
-        const { text } = await generateText({
-          model,
-          prompt: `Tu es un rédacteur de carnet de voyage. À partir de ces données JSON, écris en français un résumé chaleureux et vivant du voyage en 4 paragraphes (150-220 mots). Termine par une citation courte inspirante en italique. Utilise du Markdown.\n\nDonnées :\n${JSON.stringify(digest)}`,
-        });
-        summary = text;
-      }
-    } catch {
-      /* soft-fail summary */
-    }
+    // Résumé par modèles de phrases (sans IA) ; un résumé déjà rédigé par le
+    // voyageur n'est jamais écrasé.
+    const summary =
+      trip.summary && !/Résumé généré automatiquement/.test(trip.summary)
+        ? trip.summary
+        : composeTripSummary({
+            trip,
+            stats,
+            entries: userEntries,
+            moods: (days ?? []).map((day) => ({ mood: day.mood, headline: day.headline })),
+          });
 
     const { error: finalizeError } = await supabase
       .from("trips")

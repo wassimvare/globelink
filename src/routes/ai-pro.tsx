@@ -72,7 +72,7 @@ type ThreadTurn = {
 };
 
 const PREMIUM_FEATURES = [
-  "Recherche web et sources récentes",
+  "Catalogue de sources ouvertes (OpenStreetMap, Wikivoyage, Wikidata) cité",
   "Carnet GlobeLink connecté automatiquement",
   "Voyage complet et réorganisation intelligente",
   "Comparaisons détaillées avec verdict",
@@ -84,11 +84,11 @@ const PREMIUM_FEATURES = [
 const COMPARISON = [
   ["Conseils voyage", "Essentiels", "Approfondis et contextualisés"],
   ["Itinéraire", "Plan de départ", "Voyage complet et réorganisable"],
-  ["Recherche web", "Non", "Oui, avec sources quand disponibles"],
+  ["Sources citées", "Oui, fiches du catalogue", "Oui, dans chaque programme"],
   ["Carnet GlobeLink", "Non connecté", "Lu automatiquement par IA+"],
   ["Comparaisons", "Simples", "Tableaux, alternatives et verdict"],
   ["Budget", "Enveloppe indicative", "Budget restant + dépenses du carnet"],
-  ["Quota chat", "40 / jour", "250 / jour par défaut"],
+  ["Quota", "Recherche GlobeLink (limite anti-abus)", "250 demandes IA+ / jour par défaut"],
 ] as const;
 
 const QUICK_PROMPTS = [
@@ -336,15 +336,15 @@ function UpgradeScreen({
 
           <div className="mx-auto mt-6 max-w-3xl text-center">
             <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">
-              Passe d’un assistant à un vrai agent de voyage IA.
+              Passe d’une simple recherche à un vrai planificateur de voyage.
             </h1>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              IA+ ne se contente pas de donner des idées : il utilise ton carnet, recherche des informations récentes, compare les options et adapte ses recommandations à ton budget réel.
+              IA+ ne se contente pas de donner des idées : son planificateur à règles (sans IA générative) utilise ton carnet et le catalogue GlobeLink, regroupe les visites par quartier, compare les options et adapte le programme à ton budget réel.
             </p>
           </div>
 
           <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Benefit icon={Globe2} title="Recherche récente" text="Sources web et informations à vérifier directement." />
+            <Benefit icon={Globe2} title="Sources ouvertes" text="Chaque lieu cite sa source et sa licence ; prix et horaires restent à vérifier." />
             <Benefit icon={Database} title="Carnet connecté" text="Ton voyage, tes journées et tes dépenses servent de contexte." />
             <Benefit icon={Hotel} title="Comparaisons" text="Options, avantages, limites et verdict clair." />
             <Benefit icon={Zap} title="Beaucoup plus d'usage" text="250 demandes IA+ par jour par défaut." />
@@ -530,7 +530,7 @@ function PremiumWorkspace({
 
         <div className="relative mt-5 grid gap-2 sm:grid-cols-3">
           <StatusPill icon={Database} title="Carnet connecté" text={trip?.id ? "Voyage chargé automatiquement" : "Ajoute un voyage pour l'activer"} />
-          <StatusPill icon={Globe2} title="Recherche web" text={latestAssistant?.liveSearch ? "Sources trouvées sur la dernière réponse" : "Activée quand des sources sont disponibles"} />
+          <StatusPill icon={Globe2} title="Sources" text="Catalogue GlobeLink (OSM, Wikivoyage, Wikidata)" />
           <StatusPill icon={Zap} title="Quota IA+" text={latestAssistant?.remaining != null ? `${latestAssistant.remaining} demandes restantes aujourd'hui` : "250 demandes / jour par défaut"} />
         </div>
       </header>
@@ -571,7 +571,7 @@ function PremiumWorkspace({
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               <ActionCard icon={Database} title="Auditer mon voyage" text="Analyse le carnet et trouve les points faibles." onClick={() => { setMode("research"); fillPrompt("Analyse tout mon voyage enregistré et donne-moi les 5 améliorations les plus importantes, avec leur impact concret."); }} />
-              <ActionCard icon={Hotel} title="Comparer avec sources" text="Hôtels, quartiers ou options selon mes critères." onClick={() => { setMode("compare"); fillPrompt("Compare les meilleures options d’hébergement pour mon voyage avec des sources récentes, puis recommande celle qui correspond le mieux à mon budget et à mon itinéraire."); }} />
+              <ActionCard icon={Hotel} title="Comparer avec sources" text="Hôtels, quartiers ou options selon mes critères." onClick={() => { setMode("compare"); fillPrompt("Compare les meilleures options d’hébergement pour mon voyage à partir du catalogue GlobeLink, puis recommande celle qui correspond le mieux à mon budget et à mon itinéraire."); }} />
               <ActionCard icon={Wand2} title="Réorganiser le séjour" text="Réduit les trajets et améliore le rythme." onClick={() => { setMode("plan"); fillPrompt("Réorganise mon voyage enregistré pour réduire les trajets inutiles, garder un bon rythme et respecter mon budget. Explique précisément ce que tu changerais dans le carnet."); }} />
               <ActionCard icon={ShieldCheck} title="Avant de partir" text="Passeport, visa, santé, sécurité et choses à éviter." onClick={() => { setMode("safety"); fillPrompt(DEPARTURE_PREPARATION_PROMPT); }} />
             </div>
@@ -582,7 +582,7 @@ function PremiumWorkspace({
               <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
                 <div>
                   <div className="font-display text-xl font-bold">Conversation IA+</div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Les réponses premium peuvent utiliser le carnet et des sources web.</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Les réponses premium utilisent ton carnet et le catalogue de sources ouvertes.</p>
                 </div>
                 <Button type="button" variant="ghost" size="sm" onClick={reset} className="rounded-xl">
                   <RotateCcw className="mr-2 h-3.5 w-3.5" /> Nouvelle
@@ -602,9 +602,9 @@ function PremiumWorkspace({
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           {turn.liveSearch ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-500"><Globe2 className="h-3 w-3" /> Sources web utilisées</span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-500"><Globe2 className="h-3 w-3" /> Sources citées</span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-1"><Compass className="h-3 w-3" /> Analyse IA+</span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-1"><Compass className="h-3 w-3" /> Planificateur IA+</span>
                           )}
                         </div>
                       </div>
@@ -719,7 +719,7 @@ function PremiumWorkspace({
             <ul className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
               <li>• utilise automatiquement le dernier voyage de ton carnet ;</li>
               <li>• tient compte de tes dépenses déjà enregistrées ;</li>
-              <li>• peut rechercher et citer des sources récentes ;</li>
+              <li>• cite la source et la licence de chaque lieu proposé ;</li>
               <li>• compare plusieurs options au lieu de donner une seule idée ;</li>
               <li>• peut appliquer son programme et ses budgets directement dans les bonnes journées du carnet.</li>
             </ul>

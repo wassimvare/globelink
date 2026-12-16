@@ -70,7 +70,7 @@ function IntelligencePage() {
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(75,217,230,0.12),transparent_35%),radial-gradient(circle_at_88%_12%,rgba(139,92,246,0.15),transparent_32%)]" />
           <div className="relative mx-auto max-w-3xl text-center">
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">
-              <Sparkles className="h-4 w-4" /> GlobeLink IA
+              <Sparkles className="h-4 w-4" /> Assistant GlobeLink
             </div>
             <h1 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-5xl">
               Ton assistant voyage
@@ -79,7 +79,7 @@ function IntelligencePage() {
               Choisis la version qui correspond à ton besoin.
             </p>
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Une version gratuite pour t’inspirer, et IA+ pour rechercher de vraies options, comparer et organiser ton voyage avec beaucoup plus de contexte.
+              Une recherche gratuite dans le catalogue de sources ouvertes pour t’inspirer, et IA+ pour comparer et organiser ton voyage jour par jour avec ton carnet (planificateur à règles, sans IA générative).
             </p>
           </div>
 

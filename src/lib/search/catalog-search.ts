@@ -80,6 +80,7 @@ const PUBLIC_TAG_KEYS = [
   "natural",
   "cuisine",
   "wheelchair",
+  "fee",
   "website",
   "wikidata",
   "wikipedia",
