@@ -11,37 +11,24 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
-import { Route as AboutRouteImport } from './routes/about'
-import { Route as AccountDeactivatedRouteImport } from './routes/account-deactivated'
 import { Route as AiProRouteImport } from './routes/ai-pro'
 import { Route as AiTripRouteImport } from './routes/ai-trip'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as BetaRouteImport } from './routes/beta'
-import { Route as CommunityGuidelinesRouteImport } from './routes/community-guidelines'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
-import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
-import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AuthenticatedAchievementsRouteImport } from './routes/_authenticated.achievements'
-import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated.activity'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.admin'
-import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated.analytics'
-import { Route as AuthenticatedBetaAdminRouteImport } from './routes/_authenticated.beta-admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
-import { Route as AuthenticatedIntelligenceRouteImport } from './routes/_authenticated.intelligence'
 import { Route as AuthenticatedMatchRouteImport } from './routes/_authenticated.match'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated.messages'
 import { Route as AuthenticatedNewPlaceRouteImport } from './routes/_authenticated.new-place'
 import { Route as AuthenticatedNewPostRouteImport } from './routes/_authenticated.new-post'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated.notifications'
-import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated.onboarding'
 import { Route as AuthenticatedSecurityRouteImport } from './routes/_authenticated.security'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
-import { Route as AuthenticatedSupportAdminRouteImport } from './routes/_authenticated.support-admin'
 import { Route as ActivitiesIndexRouteImport } from './routes/activities.index'
 import { Route as ActivitiesSlugRouteImport } from './routes/activities.$slug'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -58,10 +45,6 @@ import { Route as AuthenticatedMarketplaceNewRouteImport } from './routes/_authe
 import { Route as AuthenticatedMessagesIndexRouteImport } from './routes/_authenticated.messages.index'
 import { Route as AuthenticatedMessagesIdRouteImport } from './routes/_authenticated.messages.$id'
 import { Route as AuthenticatedPlaceStatusIdRouteImport } from './routes/_authenticated.place-status.$id'
-import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated.settings.index'
-import { Route as AuthenticatedSettingsSectionRouteImport } from './routes/_authenticated.settings.$section'
-import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated.settings.account'
-import { Route as AuthenticatedSettingsHelpRouteImport } from './routes/_authenticated.settings.help'
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated.settings.profile'
 import { Route as AuthenticatedTripsIndexRouteImport } from './routes/_authenticated.trips.index'
 import { Route as AuthenticatedTripsIdRouteImport } from './routes/_authenticated.trips.$id'
@@ -73,16 +56,6 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AccountDeactivatedRoute = AccountDeactivatedRouteImport.update({
-  id: '/account-deactivated',
-  path: '/account-deactivated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiProRoute = AiProRouteImport.update({
@@ -100,16 +73,6 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BetaRoute = BetaRouteImport.update({
-  id: '/beta',
-  path: '/beta',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CommunityGuidelinesRoute = CommunityGuidelinesRouteImport.update({
-  id: '/community-guidelines',
-  path: '/community-guidelines',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -125,11 +88,6 @@ const MarketplaceRoute = MarketplaceRouteImport.update({
   path: '/marketplace',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -138,11 +96,6 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -156,24 +109,9 @@ const AuthenticatedAchievementsRoute =
     path: '/achievements',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedActivityRoute = AuthenticatedActivityRouteImport.update({
-  id: '/activity',
-  path: '/activity',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAnalyticsRoute = AuthenticatedAnalyticsRouteImport.update({
-  id: '/analytics',
-  path: '/analytics',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedBetaAdminRoute = AuthenticatedBetaAdminRouteImport.update({
-  id: '/beta-admin',
-  path: '/beta-admin',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -181,12 +119,6 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedIntelligenceRoute =
-  AuthenticatedIntelligenceRouteImport.update({
-    id: '/intelligence',
-    path: '/intelligence',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 const AuthenticatedMatchRoute = AuthenticatedMatchRouteImport.update({
   id: '/match',
   path: '/match',
@@ -213,27 +145,11 @@ const AuthenticatedNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedSecurityRoute = AuthenticatedSecurityRouteImport.update({
   id: '/security',
   path: '/security',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedSupportAdminRoute =
-  AuthenticatedSupportAdminRouteImport.update({
-    id: '/support-admin',
-    path: '/support-admin',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 const ActivitiesIndexRoute = ActivitiesIndexRouteImport.update({
   id: '/activities/',
   path: '/activities/',
@@ -317,35 +233,11 @@ const AuthenticatedPlaceStatusIdRoute =
     path: '/place-status/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedSettingsIndexRoute =
-  AuthenticatedSettingsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedSettingsRoute,
-  } as any)
-const AuthenticatedSettingsSectionRoute =
-  AuthenticatedSettingsSectionRouteImport.update({
-    id: '/$section',
-    path: '/$section',
-    getParentRoute: () => AuthenticatedSettingsRoute,
-  } as any)
-const AuthenticatedSettingsAccountRoute =
-  AuthenticatedSettingsAccountRouteImport.update({
-    id: '/account',
-    path: '/account',
-    getParentRoute: () => AuthenticatedSettingsRoute,
-  } as any)
-const AuthenticatedSettingsHelpRoute =
-  AuthenticatedSettingsHelpRouteImport.update({
-    id: '/help',
-    path: '/help',
-    getParentRoute: () => AuthenticatedSettingsRoute,
-  } as any)
 const AuthenticatedSettingsProfileRoute =
   AuthenticatedSettingsProfileRouteImport.update({
-    id: '/profile',
-    path: '/profile',
-    getParentRoute: () => AuthenticatedSettingsRoute,
+    id: '/settings/profile',
+    path: '/settings/profile',
+    getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedTripsIndexRoute = AuthenticatedTripsIndexRouteImport.update({
   id: '/trips/',
@@ -360,37 +252,24 @@ const AuthenticatedTripsIdRoute = AuthenticatedTripsIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/account-deactivated': typeof AccountDeactivatedRoute
   '/ai-pro': typeof AiProRoute
   '/ai-trip': typeof AiTripRoute
   '/auth': typeof AuthRoute
-  '/beta': typeof BetaRoute
-  '/community-guidelines': typeof CommunityGuidelinesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
-  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
-  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/achievements': typeof AuthenticatedAchievementsRoute
-  '/activity': typeof AuthenticatedActivityRoute
   '/admin': typeof AuthenticatedAdminRoute
-  '/analytics': typeof AuthenticatedAnalyticsRoute
-  '/beta-admin': typeof AuthenticatedBetaAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/intelligence': typeof AuthenticatedIntelligenceRoute
   '/match': typeof AuthenticatedMatchRoute
   '/messages': typeof AuthenticatedMessagesRouteWithChildren
   '/new-place': typeof AuthenticatedNewPlaceRoute
   '/new-post': typeof AuthenticatedNewPostRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
-  '/onboarding': typeof AuthenticatedOnboardingRoute
   '/security': typeof AuthenticatedSecurityRoute
-  '/settings': typeof AuthenticatedSettingsRouteWithChildren
-  '/support-admin': typeof AuthenticatedSupportAdminRoute
   '/activities/$slug': typeof ActivitiesSlugRoute
   '/api/chat': typeof ApiChatRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
@@ -406,46 +285,30 @@ export interface FileRoutesByFullPath {
   '/marketplace/new': typeof AuthenticatedMarketplaceNewRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/place-status/$id': typeof AuthenticatedPlaceStatusIdRoute
-  '/settings/$section': typeof AuthenticatedSettingsSectionRoute
-  '/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/settings/help': typeof AuthenticatedSettingsHelpRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/trips/$id': typeof AuthenticatedTripsIdRoute
   '/messages/': typeof AuthenticatedMessagesIndexRoute
-  '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/trips/': typeof AuthenticatedTripsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/account-deactivated': typeof AccountDeactivatedRoute
   '/ai-pro': typeof AiProRoute
   '/ai-trip': typeof AiTripRoute
   '/auth': typeof AuthRoute
-  '/beta': typeof BetaRoute
-  '/community-guidelines': typeof CommunityGuidelinesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
-  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
-  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/achievements': typeof AuthenticatedAchievementsRoute
-  '/activity': typeof AuthenticatedActivityRoute
   '/admin': typeof AuthenticatedAdminRoute
-  '/analytics': typeof AuthenticatedAnalyticsRoute
-  '/beta-admin': typeof AuthenticatedBetaAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/intelligence': typeof AuthenticatedIntelligenceRoute
   '/match': typeof AuthenticatedMatchRoute
   '/new-place': typeof AuthenticatedNewPlaceRoute
   '/new-post': typeof AuthenticatedNewPostRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
-  '/onboarding': typeof AuthenticatedOnboardingRoute
   '/security': typeof AuthenticatedSecurityRoute
-  '/support-admin': typeof AuthenticatedSupportAdminRoute
   '/activities/$slug': typeof ActivitiesSlugRoute
   '/api/chat': typeof ApiChatRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
@@ -461,50 +324,33 @@ export interface FileRoutesByTo {
   '/marketplace/new': typeof AuthenticatedMarketplaceNewRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/place-status/$id': typeof AuthenticatedPlaceStatusIdRoute
-  '/settings/$section': typeof AuthenticatedSettingsSectionRoute
-  '/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/settings/help': typeof AuthenticatedSettingsHelpRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/trips/$id': typeof AuthenticatedTripsIdRoute
   '/messages': typeof AuthenticatedMessagesIndexRoute
-  '/settings': typeof AuthenticatedSettingsIndexRoute
   '/trips': typeof AuthenticatedTripsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/about': typeof AboutRoute
-  '/account-deactivated': typeof AccountDeactivatedRoute
   '/ai-pro': typeof AiProRoute
   '/ai-trip': typeof AiTripRoute
   '/auth': typeof AuthRoute
-  '/beta': typeof BetaRoute
-  '/community-guidelines': typeof CommunityGuidelinesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
-  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
-  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_authenticated/achievements': typeof AuthenticatedAchievementsRoute
-  '/_authenticated/activity': typeof AuthenticatedActivityRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
-  '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
-  '/_authenticated/beta-admin': typeof AuthenticatedBetaAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/intelligence': typeof AuthenticatedIntelligenceRoute
   '/_authenticated/match': typeof AuthenticatedMatchRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRouteWithChildren
   '/_authenticated/new-place': typeof AuthenticatedNewPlaceRoute
   '/_authenticated/new-post': typeof AuthenticatedNewPostRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
-  '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/security': typeof AuthenticatedSecurityRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
-  '/_authenticated/support-admin': typeof AuthenticatedSupportAdminRoute
   '/activities/$slug': typeof ActivitiesSlugRoute
   '/api/chat': typeof ApiChatRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
@@ -520,50 +366,33 @@ export interface FileRoutesById {
   '/_authenticated/marketplace/new': typeof AuthenticatedMarketplaceNewRoute
   '/_authenticated/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/_authenticated/place-status/$id': typeof AuthenticatedPlaceStatusIdRoute
-  '/_authenticated/settings/$section': typeof AuthenticatedSettingsSectionRoute
-  '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/_authenticated/settings/help': typeof AuthenticatedSettingsHelpRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/trips/$id': typeof AuthenticatedTripsIdRoute
   '/_authenticated/messages/': typeof AuthenticatedMessagesIndexRoute
-  '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/trips/': typeof AuthenticatedTripsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/about'
-    | '/account-deactivated'
     | '/ai-pro'
     | '/ai-trip'
     | '/auth'
-    | '/beta'
-    | '/community-guidelines'
     | '/forgot-password'
     | '/map'
     | '/marketplace'
-    | '/privacy'
     | '/reset-password'
     | '/search'
-    | '/terms'
     | '/verify-email'
     | '/achievements'
-    | '/activity'
     | '/admin'
-    | '/analytics'
-    | '/beta-admin'
     | '/dashboard'
-    | '/intelligence'
     | '/match'
     | '/messages'
     | '/new-place'
     | '/new-post'
     | '/notifications'
-    | '/onboarding'
     | '/security'
-    | '/settings'
-    | '/support-admin'
     | '/activities/$slug'
     | '/api/chat'
     | '/api/stripe-webhook'
@@ -579,46 +408,30 @@ export interface FileRouteTypes {
     | '/marketplace/new'
     | '/messages/$id'
     | '/place-status/$id'
-    | '/settings/$section'
-    | '/settings/account'
-    | '/settings/help'
     | '/settings/profile'
     | '/trips/$id'
     | '/messages/'
-    | '/settings/'
     | '/trips/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/about'
-    | '/account-deactivated'
     | '/ai-pro'
     | '/ai-trip'
     | '/auth'
-    | '/beta'
-    | '/community-guidelines'
     | '/forgot-password'
     | '/map'
     | '/marketplace'
-    | '/privacy'
     | '/reset-password'
     | '/search'
-    | '/terms'
     | '/verify-email'
     | '/achievements'
-    | '/activity'
     | '/admin'
-    | '/analytics'
-    | '/beta-admin'
     | '/dashboard'
-    | '/intelligence'
     | '/match'
     | '/new-place'
     | '/new-post'
     | '/notifications'
-    | '/onboarding'
     | '/security'
-    | '/support-admin'
     | '/activities/$slug'
     | '/api/chat'
     | '/api/stripe-webhook'
@@ -634,49 +447,32 @@ export interface FileRouteTypes {
     | '/marketplace/new'
     | '/messages/$id'
     | '/place-status/$id'
-    | '/settings/$section'
-    | '/settings/account'
-    | '/settings/help'
     | '/settings/profile'
     | '/trips/$id'
     | '/messages'
-    | '/settings'
     | '/trips'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
-    | '/about'
-    | '/account-deactivated'
     | '/ai-pro'
     | '/ai-trip'
     | '/auth'
-    | '/beta'
-    | '/community-guidelines'
     | '/forgot-password'
     | '/map'
     | '/marketplace'
-    | '/privacy'
     | '/reset-password'
     | '/search'
-    | '/terms'
     | '/verify-email'
     | '/_authenticated/achievements'
-    | '/_authenticated/activity'
     | '/_authenticated/admin'
-    | '/_authenticated/analytics'
-    | '/_authenticated/beta-admin'
     | '/_authenticated/dashboard'
-    | '/_authenticated/intelligence'
     | '/_authenticated/match'
     | '/_authenticated/messages'
     | '/_authenticated/new-place'
     | '/_authenticated/new-post'
     | '/_authenticated/notifications'
-    | '/_authenticated/onboarding'
     | '/_authenticated/security'
-    | '/_authenticated/settings'
-    | '/_authenticated/support-admin'
     | '/activities/$slug'
     | '/api/chat'
     | '/api/stripe-webhook'
@@ -692,33 +488,23 @@ export interface FileRouteTypes {
     | '/_authenticated/marketplace/new'
     | '/_authenticated/messages/$id'
     | '/_authenticated/place-status/$id'
-    | '/_authenticated/settings/$section'
-    | '/_authenticated/settings/account'
-    | '/_authenticated/settings/help'
     | '/_authenticated/settings/profile'
     | '/_authenticated/trips/$id'
     | '/_authenticated/messages/'
-    | '/_authenticated/settings/'
     | '/_authenticated/trips/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
-  AboutRoute: typeof AboutRoute
-  AccountDeactivatedRoute: typeof AccountDeactivatedRoute
   AiProRoute: typeof AiProRoute
   AiTripRoute: typeof AiTripRoute
   AuthRoute: typeof AuthRoute
-  BetaRoute: typeof BetaRoute
-  CommunityGuidelinesRoute: typeof CommunityGuidelinesRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   MapRoute: typeof MapRoute
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
-  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
-  TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   ActivitiesSlugRoute: typeof ActivitiesSlugRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -749,20 +535,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/account-deactivated': {
-      id: '/account-deactivated'
-      path: '/account-deactivated'
-      fullPath: '/account-deactivated'
-      preLoaderRoute: typeof AccountDeactivatedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/ai-pro': {
       id: '/ai-pro'
       path: '/ai-pro'
@@ -782,20 +554,6 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/beta': {
-      id: '/beta'
-      path: '/beta'
-      fullPath: '/beta'
-      preLoaderRoute: typeof BetaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/community-guidelines': {
-      id: '/community-guidelines'
-      path: '/community-guidelines'
-      fullPath: '/community-guidelines'
-      preLoaderRoute: typeof CommunityGuidelinesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -819,13 +577,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketplaceRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -838,13 +589,6 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -861,13 +605,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAchievementsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/activity': {
-      id: '/_authenticated/activity'
-      path: '/activity'
-      fullPath: '/activity'
-      preLoaderRoute: typeof AuthenticatedActivityRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -875,32 +612,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/analytics': {
-      id: '/_authenticated/analytics'
-      path: '/analytics'
-      fullPath: '/analytics'
-      preLoaderRoute: typeof AuthenticatedAnalyticsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/beta-admin': {
-      id: '/_authenticated/beta-admin'
-      path: '/beta-admin'
-      fullPath: '/beta-admin'
-      preLoaderRoute: typeof AuthenticatedBetaAdminRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/intelligence': {
-      id: '/_authenticated/intelligence'
-      path: '/intelligence'
-      fullPath: '/intelligence'
-      preLoaderRoute: typeof AuthenticatedIntelligenceRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/match': {
@@ -938,32 +654,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/onboarding': {
-      id: '/_authenticated/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/security': {
       id: '/_authenticated/security'
       path: '/security'
       fullPath: '/security'
       preLoaderRoute: typeof AuthenticatedSecurityRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/support-admin': {
-      id: '/_authenticated/support-admin'
-      path: '/support-admin'
-      fullPath: '/support-admin'
-      preLoaderRoute: typeof AuthenticatedSupportAdminRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/activities/': {
@@ -1078,40 +773,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlaceStatusIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/settings/': {
-      id: '/_authenticated/settings/'
-      path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
-      parentRoute: typeof AuthenticatedSettingsRoute
-    }
-    '/_authenticated/settings/$section': {
-      id: '/_authenticated/settings/$section'
-      path: '/$section'
-      fullPath: '/settings/$section'
-      preLoaderRoute: typeof AuthenticatedSettingsSectionRouteImport
-      parentRoute: typeof AuthenticatedSettingsRoute
-    }
-    '/_authenticated/settings/account': {
-      id: '/_authenticated/settings/account'
-      path: '/account'
-      fullPath: '/settings/account'
-      preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
-      parentRoute: typeof AuthenticatedSettingsRoute
-    }
-    '/_authenticated/settings/help': {
-      id: '/_authenticated/settings/help'
-      path: '/help'
-      fullPath: '/settings/help'
-      preLoaderRoute: typeof AuthenticatedSettingsHelpRouteImport
-      parentRoute: typeof AuthenticatedSettingsRoute
-    }
     '/_authenticated/settings/profile': {
       id: '/_authenticated/settings/profile'
-      path: '/profile'
+      path: '/settings/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof AuthenticatedSettingsProfileRouteImport
-      parentRoute: typeof AuthenticatedSettingsRoute
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/trips/': {
       id: '/_authenticated/trips/'
@@ -1145,69 +812,36 @@ const AuthenticatedMessagesRouteWithChildren =
     AuthenticatedMessagesRouteChildren,
   )
 
-interface AuthenticatedSettingsRouteChildren {
-  AuthenticatedSettingsSectionRoute: typeof AuthenticatedSettingsSectionRoute
-  AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
-  AuthenticatedSettingsHelpRoute: typeof AuthenticatedSettingsHelpRoute
-  AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
-  AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
-}
-
-const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
-  AuthenticatedSettingsSectionRoute: AuthenticatedSettingsSectionRoute,
-  AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
-  AuthenticatedSettingsHelpRoute: AuthenticatedSettingsHelpRoute,
-  AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
-  AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
-}
-
-const AuthenticatedSettingsRouteWithChildren =
-  AuthenticatedSettingsRoute._addFileChildren(
-    AuthenticatedSettingsRouteChildren,
-  )
-
 interface AuthenticatedRouteChildren {
   AuthenticatedAchievementsRoute: typeof AuthenticatedAchievementsRoute
-  AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
-  AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute
-  AuthenticatedBetaAdminRoute: typeof AuthenticatedBetaAdminRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedIntelligenceRoute: typeof AuthenticatedIntelligenceRoute
   AuthenticatedMatchRoute: typeof AuthenticatedMatchRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRouteWithChildren
   AuthenticatedNewPlaceRoute: typeof AuthenticatedNewPlaceRoute
   AuthenticatedNewPostRoute: typeof AuthenticatedNewPostRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
-  AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedSecurityRoute: typeof AuthenticatedSecurityRoute
-  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren
-  AuthenticatedSupportAdminRoute: typeof AuthenticatedSupportAdminRoute
   AuthenticatedMarketplaceNewRoute: typeof AuthenticatedMarketplaceNewRoute
   AuthenticatedPlaceStatusIdRoute: typeof AuthenticatedPlaceStatusIdRoute
+  AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedTripsIdRoute: typeof AuthenticatedTripsIdRoute
   AuthenticatedTripsIndexRoute: typeof AuthenticatedTripsIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAchievementsRoute: AuthenticatedAchievementsRoute,
-  AuthenticatedActivityRoute: AuthenticatedActivityRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
-  AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
-  AuthenticatedBetaAdminRoute: AuthenticatedBetaAdminRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedIntelligenceRoute: AuthenticatedIntelligenceRoute,
   AuthenticatedMatchRoute: AuthenticatedMatchRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRouteWithChildren,
   AuthenticatedNewPlaceRoute: AuthenticatedNewPlaceRoute,
   AuthenticatedNewPostRoute: AuthenticatedNewPostRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
-  AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedSecurityRoute: AuthenticatedSecurityRoute,
-  AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
-  AuthenticatedSupportAdminRoute: AuthenticatedSupportAdminRoute,
   AuthenticatedMarketplaceNewRoute: AuthenticatedMarketplaceNewRoute,
   AuthenticatedPlaceStatusIdRoute: AuthenticatedPlaceStatusIdRoute,
+  AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedTripsIdRoute: AuthenticatedTripsIdRoute,
   AuthenticatedTripsIndexRoute: AuthenticatedTripsIndexRoute,
 }
@@ -1231,20 +865,14 @@ const MarketplaceRouteWithChildren = MarketplaceRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  AboutRoute: AboutRoute,
-  AccountDeactivatedRoute: AccountDeactivatedRoute,
   AiProRoute: AiProRoute,
   AiTripRoute: AiTripRoute,
   AuthRoute: AuthRoute,
-  BetaRoute: BetaRoute,
-  CommunityGuidelinesRoute: CommunityGuidelinesRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   MapRoute: MapRoute,
   MarketplaceRoute: MarketplaceRouteWithChildren,
-  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
-  TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   ActivitiesSlugRoute: ActivitiesSlugRoute,
   ApiChatRoute: ApiChatRoute,
