@@ -867,7 +867,7 @@ function FeedPage() {
             />
             <CatalogSection
               title="Activités populaires"
-              subtitle="Attractions et activités vérifiées par Google Places · événements vérifiés par Ticketmaster"
+              subtitle="Attractions issues d’OpenStreetMap et Wikidata · événements Ticketmaster si disponibles"
               icon={<Sparkles className="h-4 w-4" />}
               items={discoveryGroups.activity}
               loading={discoveriesLoading}

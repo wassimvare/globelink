@@ -4,12 +4,7 @@ import type { LiveCatalogItem, LiveCatalogKind } from "./live-catalog";
 
 type ProviderKind = Exclude<LiveCatalogKind, "deal">;
 type CatalogJson =
-  | string
-  | number
-  | boolean
-  | null
-  | CatalogJson[]
-  | { [key: string]: CatalogJson };
+  string | number | boolean | null | CatalogJson[] | { [key: string]: CatalogJson };
 
 type OfficialCatalogItem = Omit<LiveCatalogItem, "tags"> & {
   tags: Record<string, CatalogJson> | null;
@@ -33,23 +28,6 @@ type ProviderContext = {
   latitude: number | null;
   longitude: number | null;
   radiusMeters: number;
-};
-
-type GooglePhotoAttribution = { displayName?: string; uri?: string };
-type GooglePhoto = { name?: string; authorAttributions?: GooglePhotoAttribution[] };
-type GooglePlace = {
-  id?: string;
-  displayName?: { text?: string };
-  formattedAddress?: string;
-  location?: { latitude?: number; longitude?: number };
-  primaryType?: string;
-  types?: string[];
-  photos?: GooglePhoto[];
-  rating?: number;
-  userRatingCount?: number;
-  regularOpeningHours?: { weekdayDescriptions?: string[] };
-  websiteUri?: string;
-  googleMapsUri?: string;
 };
 
 type TicketmasterImage = {
@@ -77,14 +55,15 @@ type TicketmasterEvent = {
   _embedded?: { venues?: TicketmasterVenue[] };
 };
 
-export const OFFICIAL_CATALOG_API_VERSION = "official-catalog-apis-v2-google-ticketmaster";
+// Google Places a été retiré (GlobeLink fonctionne sans clé payante). Seul le
+// connecteur Ticketmaster, optionnel et déjà configurable, subsiste ici.
+export const OFFICIAL_CATALOG_API_VERSION = "official-catalog-apis-v3-ticketmaster";
 
 const PROVIDER_CACHE_TTL = 15 * 60_000;
 const DEFAULT_RADIUS_METERS = 12_000;
 const cache = new Map<string, { expires: number; rows: OfficialCatalogItem[] }>();
 
 export const OFFICIAL_CATALOG_API_ENV_VARS = {
-  google: ["GOOGLE_PLACES_API_KEY", "GLOBELINK_GOOGLE_PLACES_API_KEY", "GOOGLE_MAPS_API_KEY"],
   ticketmaster: ["TICKETMASTER_API_KEY"],
 };
 
@@ -104,24 +83,12 @@ export type OfficialCatalogApiStatus = {
 };
 
 const OFFICIAL_CATALOG_API_REQUIRED_ENV_VARS = {
-  google: ["GOOGLE_PLACES_API_KEY", "GLOBELINK_GOOGLE_PLACES_API_KEY", "GOOGLE_MAPS_API_KEY"],
   ticketmaster: ["TICKETMASTER_API_KEY"],
 } satisfies Record<keyof typeof OFFICIAL_CATALOG_API_ENV_VARS, string[]>;
 
 const OFFICIAL_CATALOG_API_PROVIDER_LABELS = {
-  google: "Google Places",
   ticketmaster: "Ticketmaster Discovery",
 } satisfies Record<keyof typeof OFFICIAL_CATALOG_API_ENV_VARS, string>;
-
-const GOOGLE_SEARCHES: Array<{
-  kind: ProviderKind;
-  queryLabel: string;
-  category: string;
-}> = [
-  { kind: "hotel", queryLabel: "hôtels", category: "hotel" },
-  { kind: "restaurant", queryLabel: "restaurants", category: "restaurant" },
-  { kind: "activity", queryLabel: "attractions touristiques activités", category: "activite" },
-];
 
 function clean(value: unknown, max = 240) {
   return String(value ?? "")
@@ -315,144 +282,18 @@ function wants(input: OfficialCatalogApiInput, kind: ProviderKind) {
   return !input.kinds?.length || input.kinds.includes(kind);
 }
 
-function areaText(context: ProviderContext) {
-  return [context.city, context.country].filter(Boolean).join(", ");
-}
-
-function googleKey() {
-  return env("GOOGLE_PLACES_API_KEY", "GLOBELINK_GOOGLE_PLACES_API_KEY", "GOOGLE_MAPS_API_KEY");
-}
-
-function mapGooglePlace(
-  place: GooglePlace,
-  context: ProviderContext,
-  kind: ProviderKind,
-  fallbackCategory: string,
-): OfficialCatalogItem | null {
-  const externalId = clean(place.id, 180);
-  const title = clean(place.displayName?.text, 180);
-  const latitude = numberOrNull(place.location?.latitude);
-  const longitude = numberOrNull(place.location?.longitude);
-  if (!externalId || !title || latitude == null || longitude == null) return null;
-
-  const firstPhoto = (place.photos ?? []).find((photo) => !!clean(photo?.name, 500));
-  const photoName = clean(firstPhoto?.name, 500) || null;
-  // GlobeLink intentionally does not invent a fallback image. A Google place is
-  // only published by this strict connector when Google provides a photo reference.
-  if (!photoName) return null;
-
-  const photoAttributions = (firstPhoto?.authorAttributions ?? [])
-    .map((item) => ({ displayName: clean(item.displayName, 120), uri: safeHttps(item.uri) }))
-    .filter((item) => !!item.displayName)
-    .slice(0, 4);
-  const website = safeHttps(place.websiteUri);
-  const sourceUrl =
-    safeHttps(place.googleMapsUri) ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      [title, context.city, context.country].filter(Boolean).join(", "),
-    )}&query_place_id=${encodeURIComponent(externalId)}`;
-
-  return officialItem({
-    provider: "google-places",
-    external_id: externalId,
-    kind,
-    slug: `${slugify(title)}-google-${slugify(externalId).slice(-24)}`,
-    title,
-    description: null,
-    category: clean(place.primaryType, 80) || fallbackCategory,
-    city: context.city,
-    country: context.country,
-    country_code: null,
-    latitude,
-    longitude,
-    image_url: null,
-    source_url: sourceUrl,
-    booking_url: website ?? sourceUrl,
-    price_amount: null,
-    currency: null,
-    price_text: null,
-    rating: numberOrNull(place.rating),
-    reviews_count: Math.max(0, Math.trunc(Number(place.userRatingCount) || 0)),
-    opening_hours: Array.isArray(place.regularOpeningHours?.weekdayDescriptions)
-      ? place.regularOpeningHours?.weekdayDescriptions?.join(" · ") || null
-      : null,
-    tags: providerTags("google-places", "Google Places", sourceUrl, {
-      google_place_id: externalId,
-      google_photo_name: photoName,
-      google_photo_attributions: photoAttributions as unknown as CatalogJson,
-      address: clean(place.formattedAddress, 320) || null,
-      website,
-      primary_type: clean(place.primaryType, 80) || null,
-      types: Array.isArray(place.types) ? place.types.slice(0, 20) : [],
-      verified_google_place: true,
-      official_image_provider: "google-places",
-      source_api_provider: "google-places-api-new",
-    }),
-  });
-}
-
-async function fetchGoogleKind(
-  context: ProviderContext,
-  search: (typeof GOOGLE_SEARCHES)[number],
-): Promise<OfficialCatalogItem[]> {
-  const key = googleKey();
-  if (!key) return [];
-  const area = areaText(context);
-  if (!area && (context.latitude == null || context.longitude == null)) return [];
-
-  const body: Record<string, unknown> = {
-    textQuery: [search.queryLabel, area].filter(Boolean).join(" à "),
-    languageCode: "fr",
-    pageSize: Math.min(20, Math.max(6, Math.ceil(context.limit / 3))),
-  };
-  if (context.latitude != null && context.longitude != null) {
-    body.locationBias = {
-      circle: {
-        center: { latitude: context.latitude, longitude: context.longitude },
-        radius: Math.min(50_000, Math.max(1_000, context.radiusMeters)),
-      },
-    };
-  }
-
-  const json = await fetchJson(
-    "https://places.googleapis.com/v1/places:searchText",
-    {
-      method: "POST",
-      headers: {
-        "X-Goog-Api-Key": key,
-        "X-Goog-FieldMask": [
-          "places.id",
-          "places.displayName",
-          "places.formattedAddress",
-          "places.location",
-          "places.primaryType",
-          "places.types",
-          "places.photos",
-          "places.rating",
-          "places.userRatingCount",
-          "places.regularOpeningHours",
-          "places.websiteUri",
-          "places.googleMapsUri",
-        ].join(","),
-      },
-      body,
-    },
-    6_500,
-  );
-
-  const places = Array.isArray(json.places) ? (json.places as GooglePlace[]) : [];
-  return places
-    .map((place) => mapGooglePlace(place, context, search.kind, search.category))
-    .filter((item): item is OfficialCatalogItem => !!item)
-    .slice(0, Math.min(context.limit, 20));
-}
-
 function bestTicketmasterImage(images: TicketmasterImage[] | undefined) {
-  return (images ?? [])
-    .filter((image) => !image.fallback && !!safeHttps(image.url))
-    .sort((a, b) => (Number(b.width) || 0) * (Number(b.height) || 0) - (Number(a.width) || 0) * (Number(a.height) || 0))
-    .map((image) => safeHttps(image.url))
-    .find(Boolean) ?? null;
+  return (
+    (images ?? [])
+      .filter((image) => !image.fallback && !!safeHttps(image.url))
+      .sort(
+        (a, b) =>
+          (Number(b.width) || 0) * (Number(b.height) || 0) -
+          (Number(a.width) || 0) * (Number(a.height) || 0),
+      )
+      .map((image) => safeHttps(image.url))
+      .find(Boolean) ?? null
+  );
 }
 
 async function fetchTicketmasterEvents(context: ProviderContext): Promise<OfficialCatalogItem[]> {
@@ -477,7 +318,9 @@ async function fetchTicketmasterEvents(context: ProviderContext): Promise<Offici
   const json = await fetchJson(url.toString(), {}, 6_500);
   const embedded = json._embedded;
   const events =
-    embedded && typeof embedded === "object" && Array.isArray((embedded as Record<string, unknown>).events)
+    embedded &&
+    typeof embedded === "object" &&
+    Array.isArray((embedded as Record<string, unknown>).events)
       ? ((embedded as Record<string, unknown>).events as TicketmasterEvent[])
       : [];
 
@@ -550,9 +393,6 @@ export async function fetchOfficialCatalogRows(
   if (!context.city && !context.country && context.latitude == null) return [];
 
   const providers: Array<Promise<OfficialCatalogItem[]>> = [];
-  for (const search of GOOGLE_SEARCHES) {
-    if (wants(input, search.kind)) providers.push(fetchGoogleKind(context, search));
-  }
   if (wants(input, "activity")) providers.push(fetchTicketmasterEvents(context));
 
   const settled = await Promise.allSettled(providers);

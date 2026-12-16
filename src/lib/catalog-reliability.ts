@@ -44,8 +44,6 @@ const OFFICIAL_SOURCE_HOSTS: Record<string, RegExp[]> = {
   booking: [/(^|\.)booking\.[a-z.]+$/i],
   "booking-com": [/(^|\.)booking\.[a-z.]+$/i],
   "booking.com": [/(^|\.)booking\.[a-z.]+$/i],
-  "google-places": [/(^|\.)google\.[a-z.]+$/i, /(^|\.)googleapis\.com$/i],
-  "google-maps": [/(^|\.)google\.[a-z.]+$/i, /(^|\.)googleapis\.com$/i],
   getyourguide: [/(^|\.)getyourguide\.[a-z.]+$/i],
   "get-your-guide": [/(^|\.)getyourguide\.[a-z.]+$/i],
   tripadvisor: [/(^|\.)tripadvisor\.[a-z.]+$/i],
@@ -60,22 +58,12 @@ const OFFICIAL_SOURCE_HOSTS: Record<string, RegExp[]> = {
   ubereats: [/(^|\.)ubereats\.com$/i, /(^|\.)uber\.com$/i],
 };
 
+const RETIRED_PROVIDERS = new Set(["google-places", "google-maps"]);
+
 const OFFICIAL_IMAGE_HOSTS: Record<string, RegExp[]> = {
   booking: [/(^|\.)bstatic\.com$/i, /(^|\.)booking\.[a-z.]+$/i],
   "booking-com": [/(^|\.)bstatic\.com$/i, /(^|\.)booking\.[a-z.]+$/i],
   "booking.com": [/(^|\.)bstatic\.com$/i, /(^|\.)booking\.[a-z.]+$/i],
-  "google-places": [
-    /(^|\.)googleusercontent\.com$/i,
-    /(^|\.)gstatic\.com$/i,
-    /(^|\.)googleapis\.com$/i,
-    /(^|\.)google\.[a-z.]+$/i,
-  ],
-  "google-maps": [
-    /(^|\.)googleusercontent\.com$/i,
-    /(^|\.)gstatic\.com$/i,
-    /(^|\.)googleapis\.com$/i,
-    /(^|\.)google\.[a-z.]+$/i,
-  ],
   getyourguide: [/(^|\.)getyourguide\.[a-z.]+$/i, /(^|\.)cdn\.getyourguide\.com$/i],
   "get-your-guide": [/(^|\.)getyourguide\.[a-z.]+$/i, /(^|\.)cdn\.getyourguide\.com$/i],
   tripadvisor: [/(^|\.)tripadvisormedia\.com$/i, /(^|\.)tripadvisorcdn\.com$/i],
@@ -109,7 +97,10 @@ const OPEN_KNOWLEDGE_IMAGE_HOSTS = [
 ];
 
 function clean(value: unknown, max = 500) {
-  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 function normalize(value: unknown) {
@@ -149,7 +140,11 @@ function matchesAny(hostname: string, rules: RegExp[]) {
 }
 
 function isOsmProvider(provider: string) {
-  return provider === "openstreetmap" || provider === "openstreetmap-live" || provider === "openstreetmap-browser";
+  return (
+    provider === "openstreetmap" ||
+    provider === "openstreetmap-live" ||
+    provider === "openstreetmap-browser"
+  );
 }
 
 function isOfficialProvider(provider: string) {
@@ -177,7 +172,9 @@ function coordinateState(item: Pick<CatalogReliabilityItem, "latitude" | "longit
   const lngMissing = item.longitude == null;
   if (latMissing && lngMissing) return "missing" as const;
   if (latMissing !== lngMissing) return "invalid" as const;
-  return validCoordinatePair(item.latitude, item.longitude) ? ("valid" as const) : ("invalid" as const);
+  return validCoordinatePair(item.latitude, item.longitude)
+    ? ("valid" as const)
+    : ("invalid" as const);
 }
 
 function trustedOsmSource(value: unknown) {
@@ -205,14 +202,6 @@ function sourceVerifiedByTags(item: CatalogReliabilityItem) {
     tagBoolean(tags, "strict_official_source_verified") ||
     tagBoolean(tags, "provider_verified") ||
     tagBoolean(tags, "verified_real_place")
-  );
-}
-
-function googlePlaceProof(item: CatalogReliabilityItem) {
-  const tags = item.tags ?? null;
-  return (
-    tagBoolean(tags, "verified_google_place") &&
-    !!(tagText(tags, "google_place_id") || tagText(tags, "google_photo_name"))
   );
 }
 
@@ -262,11 +251,9 @@ export function catalogReliabilityReason(item: CatalogReliabilityItem): CatalogR
     return "source_untrusted";
   }
 
-  if (provider === "google-places" || provider === "google-maps") {
-    if (coordinates === "missing" && !hasLocationLabel(item)) return "coordinates_missing";
-    if (trustedProviderUrl(provider, item.source_url) || googlePlaceProof(item)) return "ok";
-    return "provider_unverified";
-  }
+  // Google Places/Maps a été retiré : d'anciennes fiches encore en cache local
+  // ne sont plus vérifiables ni autorisées à l'affichage.
+  if (RETIRED_PROVIDERS.has(provider)) return "provider_unverified";
 
   if (isOfficialProvider(provider)) {
     if (coordinates === "missing" && !hasLocationLabel(item)) return "coordinates_missing";

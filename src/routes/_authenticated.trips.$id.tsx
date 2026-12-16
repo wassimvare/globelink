@@ -43,6 +43,7 @@ import { useAuth } from "@/lib/auth-context";
 import {
   MAP_TILE_ATTRIBUTION,
   MAP_TILE_MAX_ZOOM,
+  MAP_TILE_POLICY_OPTIONS,
   MAP_TILE_URL,
 } from "@/lib/map-tiles";
 import { finalizeTrip } from "@/lib/trip-finalize.functions";
@@ -1021,6 +1022,7 @@ function TripRouteMap({ entries, zoomLevel = 4 }: { entries: any[]; zoomLevel?: 
         attribution={MAP_TILE_ATTRIBUTION}
         maxZoom={MAP_TILE_MAX_ZOOM}
         url={MAP_TILE_URL}
+        {...MAP_TILE_POLICY_OPTIONS}
       />
       <Polyline positions={path} pathOptions={{ color: "#0ea5e9", weight: 3, dashArray: "6 6" }} />
       {geo.map((entry, index) => {

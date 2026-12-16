@@ -46,10 +46,14 @@ const SEARCH_ONLY_PROVIDERS = new Set([
   "globelink-curated",
   "tavily",
 ]);
+// Google Places/Maps a été retiré : aucune clé payante n'est requise. Les hôtels
+// et restaurants n'ont plus de fournisseur « officiel » par API ; ils restent
+// visibles via OpenStreetMap/Wikidata avec la mention « à vérifier ».
+const RETIRED_PROVIDERS = new Set(["google-places", "google-maps"]);
 const OFFICIAL_SOURCE_PROVIDERS: Record<Exclude<CatalogSourceKind, "deal">, Set<string>> = {
-  hotel: new Set(["google-places", "google-maps"]),
-  restaurant: new Set(["google-places", "google-maps"]),
-  activity: new Set(["google-places", "google-maps", "ticketmaster"]),
+  hotel: new Set<string>(),
+  restaurant: new Set<string>(),
+  activity: new Set(["ticketmaster"]),
 };
 const OFFICIAL_IMAGE_HOSTS: Record<string, RegExp> = {
   ticketmaster: /(^|\.)ticketm\.net$|(^|\.)ticketmaster\.[a-z.]+$/i,
@@ -272,19 +276,14 @@ export function catalogVerificationReason(
   if (item.kind === "deal") return "deal";
   if (!officialProviderForKind(provider, item.kind)) return "source_non_autorisee";
   if (isSearchOnlyCatalogSource(item)) return "lien_de_recherche_non_verifie";
-  const googleVerified =
-    (provider === "google-places" || provider === "google-maps") &&
-    ["activity", "hotel", "restaurant"].includes(item.kind) &&
-    tagBoolean(tags, "verified_google_place") &&
-    !!tagText(tags, "google_photo_name");
   const providerVerified =
     tagBoolean(tags, "official_source_verified") ||
     tagBoolean(tags, "strict_official_source_verified") ||
     tagBoolean(tags, "provider_verified") ||
     (!SEARCH_ONLY_PROVIDERS.has(normalizeProvider(item.provider)) &&
       officialSourceUrl(item, provider));
-  if (!googleVerified && !providerVerified) return "source_pas_verifiee";
-  if (!tagText(tags, "google_photo_name") && !officialImageUrl(item, provider)) {
+  if (!providerVerified) return "source_pas_verifiee";
+  if (!officialImageUrl(item, provider)) {
     return "photo_officielle_manquante";
   }
   return "source_officielle_verifiee";
@@ -319,6 +318,7 @@ export function isTrustedVisibleCatalogItem(
     | "tags"
   >,
 ) {
+  if (RETIRED_PROVIDERS.has(providerFromItem(item))) return false;
   if (isStrictOfficialCatalogItem(item)) return true;
   if (item.kind === "deal") return !isSearchOnlyCatalogSource(item);
   if (!["activity", "hotel", "restaurant"].includes(item.kind)) return false;
@@ -410,11 +410,14 @@ export function uberEatsRestaurantUrl(
   });
 }
 
-export function googlePlacesSearchUrl(
+/**
+ * Lien de vérification gratuit et sans clé : recherche OpenStreetMap
+ * (données ODbL). Remplace l'ancien lien de recherche Google Maps.
+ */
+export function openStreetMapSearchUrl(
   item: Pick<RoutableCatalogItem, "title" | "city" | "country">,
 ) {
-  return urlWithParams("https://www.google.com/maps/search/", {
-    api: "1",
+  return urlWithParams("https://www.openstreetmap.org/search", {
     query: searchText(item),
   });
 }
@@ -422,42 +425,16 @@ export function googlePlacesSearchUrl(
 export function specializedSourceRoute(
   item: Pick<RoutableCatalogItem, "kind" | "title" | "city" | "country">,
 ): CatalogSourceRoute | null {
-  const google = googlePlacesSearchUrl(item);
-
-  if (item.kind === "hotel") {
-    return {
-      primary: { provider: "google-places", label: "Google Places", url: google },
-      reservation: { provider: "google-places", label: "Google Places", url: google },
-      secondary: [],
-      apiEnvVars: ["GOOGLE_PLACES_API_KEY"],
-      cacheTtlMs: 15 * 60_000,
-      photoPriority: ["google-places", "official-site", "wikimedia"],
-    };
-  }
-
-  if (item.kind === "restaurant") {
-    return {
-      primary: { provider: "google-places", label: "Google Places", url: google },
-      reservation: { provider: "google-places", label: "Google Places", url: google },
-      secondary: [],
-      apiEnvVars: ["GOOGLE_PLACES_API_KEY"],
-      cacheTtlMs: 15 * 60_000,
-      photoPriority: ["google-places", "official-site", "wikimedia"],
-    };
-  }
-
-  if (item.kind === "activity") {
-    return {
-      primary: { provider: "google-places", label: "Google Places", url: google },
-      reservation: { provider: "google-places", label: "Google Places", url: google },
-      secondary: [],
-      apiEnvVars: ["GOOGLE_PLACES_API_KEY", "TICKETMASTER_API_KEY"],
-      cacheTtlMs: 15 * 60_000,
-      photoPriority: ["google-places", "official-site", "wikimedia"],
-    };
-  }
-
-  return null;
+  if (item.kind !== "hotel" && item.kind !== "restaurant" && item.kind !== "activity") return null;
+  const osm = openStreetMapSearchUrl(item);
+  return {
+    primary: { provider: "openstreetmap", label: "OpenStreetMap", url: osm },
+    reservation: { provider: "openstreetmap", label: "OpenStreetMap", url: osm },
+    secondary: [],
+    apiEnvVars: item.kind === "activity" ? ["TICKETMASTER_API_KEY"] : [],
+    cacheTtlMs: 15 * 60_000,
+    photoPriority: ["official-site", "wikimedia"],
+  };
 }
 
 function sourceToJson(source: CatalogSource): JsonValue {
@@ -514,7 +491,7 @@ export function enrichSpecializedCatalogSource<T extends RoutableCatalogItem>(it
         source_is_search_only: tagBoolean(tags, "source_is_search_only"),
         source_verification_status:
           tagText(tags, "source_verification_status") ?? "provider_row_requires_strict_filter",
-        google_places_url: googlePlacesSearchUrl(item),
+        osm_search_url: openStreetMapSearchUrl(item),
       },
     };
   }
@@ -546,7 +523,7 @@ export function enrichSpecializedCatalogSource<T extends RoutableCatalogItem>(it
       raw_source_url: rawSourceUrl,
       raw_booking_url: rawBookingUrl,
       official_website: officialWebsite ?? (typeof tags.website === "string" ? tags.website : null),
-      google_places_url: googlePlacesSearchUrl(item),
+      osm_search_url: openStreetMapSearchUrl(item),
     },
   };
 }

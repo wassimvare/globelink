@@ -13,7 +13,7 @@ export type PlaceLogoInput = {
 export type PlaceLogoResult = {
   url: string | null;
   website: string | null;
-  source: "official-website-logo" | null;
+  source: "official-website" | null;
   label: string | null;
 };
 
@@ -66,7 +66,10 @@ const THIRD_PARTY_HOSTS = [
 ];
 
 function clean(value: unknown, max = 400) {
-  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 function normalize(value: unknown) {
@@ -128,17 +131,17 @@ function safeOfficialWebsite(value: unknown): string | null {
   }
 }
 
-function faviconUrl(website: string) {
-  return `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(website)}&sz=256`;
-}
-
+/**
+ * Le site officiel est retrouvé via OpenStreetMap (Nominatim). Aucun logo n'est
+ * téléchargé : les marques ne sont pas sous licence libre et l'ancien service de
+ * favicon dépendait de Google. L'interface affiche une icône de catégorie.
+ */
 function resultForWebsite(website: string): PlaceLogoResult {
-  const hostname = new URL(website).hostname.replace(/^www\./i, "");
   return {
-    url: faviconUrl(website),
+    url: null,
     website,
-    source: "official-website-logo",
-    label: `Logo du site officiel · ${hostname}`,
+    source: "official-website",
+    label: `Site officiel · ${new URL(website).hostname.replace(/^www\./i, "")}`,
   };
 }
 
@@ -165,89 +168,6 @@ async function fetchJson(url: string, init: RequestInit = {}, timeoutMs = 5_500)
   }
 }
 
-function googleApiKey() {
-  return clean(
-    process.env.GOOGLE_PLACES_API_KEY ||
-      process.env.GLOBELINK_GOOGLE_PLACES_API_KEY ||
-      process.env.GOOGLE_MAPS_API_KEY,
-    512,
-  );
-}
-
-type GooglePlace = {
-  displayName?: { text?: string };
-  location?: { latitude?: number; longitude?: number };
-  websiteUri?: string;
-  formattedAddress?: string;
-};
-
-async function websiteFromGoogle(input: PlaceLogoInput) {
-  const key = googleApiKey();
-  if (!key) return null;
-  const textQuery = [input.title, input.city, input.country].filter(Boolean).join(", ");
-  if (!textQuery) return null;
-
-  const json = await fetchJson(
-    "https://places.googleapis.com/v1/places:searchText",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": key,
-        "X-Goog-FieldMask":
-          "places.displayName,places.location,places.websiteUri,places.formattedAddress",
-      },
-      body: JSON.stringify({
-        textQuery,
-        languageCode: "fr",
-        maxResultCount: 10,
-        ...(input.latitude != null && input.longitude != null
-          ? {
-              locationBias: {
-                circle: {
-                  center: { latitude: input.latitude, longitude: input.longitude },
-                  radius: input.kind === "activity" ? 5_000 : 2_500,
-                },
-              },
-            }
-          : {}),
-      }),
-    },
-  );
-
-  const rows = Array.isArray(json?.places) ? (json?.places as GooglePlace[]) : [];
-  let best: { website: string; score: number } | null = null;
-  for (const row of rows) {
-    const website = safeOfficialWebsite(row.websiteUri);
-    if (!website) continue;
-    const name = clean(row.displayName?.text, 220);
-    const nameScore = similarity(input.title, name);
-    const minimum = input.kind === "restaurant" || input.kind === "hotel" ? 0.6 : 0.5;
-    if (nameScore < minimum) continue;
-
-    const lat = Number(row.location?.latitude);
-    const lng = Number(row.location?.longitude);
-    let distance = 0;
-    if (
-      input.latitude != null &&
-      input.longitude != null &&
-      Number.isFinite(lat) &&
-      Number.isFinite(lng)
-    ) {
-      distance = haversineKm(input.latitude, input.longitude, lat, lng);
-      const maxDistance = input.kind === "restaurant" || input.kind === "hotel" ? 2 : 6;
-      if (distance > maxDistance) continue;
-    }
-
-    const locationText = normalize(row.formattedAddress);
-    const city = normalize(input.city);
-    const cityBonus = city && locationText.includes(city) ? 8 : 0;
-    const score = nameScore * 100 - distance * 12 + cityBonus;
-    if (!best || score > best.score) best = { website, score };
-  }
-  return best?.website ?? null;
-}
-
 async function websiteFromNominatim(input: PlaceLogoInput) {
   const query = [input.title, input.city, input.country].filter(Boolean).join(", ");
   if (!query) return null;
@@ -268,9 +188,11 @@ async function websiteFromNominatim(input: PlaceLogoInput) {
   const rows = Array.isArray(json) ? (json as AnyRecord[]) : [];
   let best: { website: string; score: number } | null = null;
   for (const row of rows) {
-    const named = row.namedetails && typeof row.namedetails === "object" ? (row.namedetails as AnyRecord) : {};
+    const named =
+      row.namedetails && typeof row.namedetails === "object" ? (row.namedetails as AnyRecord) : {};
     const display = clean(row.display_name, 500);
-    const name = clean(row.name, 220) || clean(named.name, 220) || display.split(",")[0]?.trim() || "";
+    const name =
+      clean(row.name, 220) || clean(named.name, 220) || display.split(",")[0]?.trim() || "";
     const nameScore = Math.max(similarity(input.title, name), similarity(input.title, display));
     if (nameScore < 0.58) continue;
 
@@ -287,7 +209,8 @@ async function websiteFromNominatim(input: PlaceLogoInput) {
       if (distance > 4) continue;
     }
 
-    const extra = row.extratags && typeof row.extratags === "object" ? (row.extratags as AnyRecord) : {};
+    const extra =
+      row.extratags && typeof row.extratags === "object" ? (row.extratags as AnyRecord) : {};
     const website = safeOfficialWebsite(
       extra.website || extra["contact:website"] || extra.url || extra["contact:url"],
     );
@@ -309,7 +232,8 @@ function validateInput(raw: PlaceLogoInput): PlaceLogoInput {
     title,
     kind,
     latitude: Number.isFinite(latitude) && latitude! >= -90 && latitude! <= 90 ? latitude : null,
-    longitude: Number.isFinite(longitude) && longitude! >= -180 && longitude! <= 180 ? longitude : null,
+    longitude:
+      Number.isFinite(longitude) && longitude! >= -180 && longitude! <= 180 ? longitude : null,
     city: clean(raw?.city, 120) || null,
     country: clean(raw?.country, 120) || null,
     website: safeOfficialWebsite(raw?.website),
@@ -318,7 +242,7 @@ function validateInput(raw: PlaceLogoInput): PlaceLogoInput {
 
 export function placeLogoQueryKey(input: PlaceLogoInput) {
   return [
-    "place-logo-v1",
+    "place-logo-v2-osm",
     input.title,
     input.kind,
     input.latitude ?? null,
@@ -340,8 +264,7 @@ export const resolvePlaceLogo = createServerFn({ method: "POST" })
     const cached = cache.get(cacheKey);
     if (cached && cached.expires > Date.now()) return cached.value;
 
-    const website =
-      data.website ?? (await websiteFromGoogle(data)) ?? (await websiteFromNominatim(data));
+    const website = data.website ?? (await websiteFromNominatim(data));
     const value = website
       ? resultForWebsite(website)
       : ({ url: null, website: null, source: null, label: null } satisfies PlaceLogoResult);

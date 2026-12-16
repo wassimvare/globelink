@@ -22,10 +22,8 @@ const routeTree = read("src/routeTree.gen.ts");
 const header = read("src/components/AppHeader.tsx");
 const bootstrap = read("supabase/bootstrap/globelink_auto_setup.sql");
 const launcher = read("LANCER_GLOBELINK_APPELS_HTTPS.ps1");
-const placesConfigurator = read("CONFIGURER_PHOTOS_GOOGLE_PLACES.ps1");
 const auth = read("src/routes/auth.tsx");
 const publicCatalog = read("src/lib/public-travel-catalog.functions.ts");
-const googleDestinationCatalog = read("src/lib/google-destination-catalog.functions.ts");
 const destinationCover = read("src/lib/destination-cover.ts");
 const destinationMedia = read("src/lib/destination-media.functions.ts");
 const destinationLandmarks = read("src/lib/destination-landmarks.ts");
@@ -60,11 +58,9 @@ check(
     home.includes("longitude: item.longitude"),
 );
 check(
-  "Clé Google Places conservée entre versions",
-  launcher.includes("Restore-GlobeLinkGooglePlacesKey") &&
-    launcher.includes("GLOBELINK_GOOGLE_PLACES_API_KEY") &&
-    launcher.includes("GlobeLink-V10-Publication") &&
-    placesConfigurator.includes("GLOBELINK_GOOGLE_PLACES_API_KEY"),
+  "Plus aucune clé Google Places restaurée par le lanceur",
+  !launcher.includes("Restore-GlobeLinkGooglePlacesKey") &&
+    launcher.includes("Show-GlobeLinkObsoleteKeys"),
 );
 check(
   "Recherche universelle filtrable",
@@ -121,10 +117,8 @@ check(
     destinationIndex.includes("cover: null"),
 );
 check(
-  "Destination Google Places remplit les villes si Overpass tombe",
-  destination.includes("fetchGoogleDestinationCatalog") &&
-    googleDestinationCatalog.includes("places:searchNearby") &&
-    googleDestinationCatalog.includes("GOOGLE_PLACES_API_KEY"),
+  "Destination sans recours Google payant",
+  !destination.includes("fetchGoogleDestinationCatalog"),
 );
 check(
   "Destination affiche la première source réelle sans attendre toutes les APIs",
@@ -164,9 +158,8 @@ check(
   destination.includes("<DestinationImage") && countrySheet.includes("<DestinationImage"),
 );
 check(
-  "Photos Google des destinations utilisent la référence exacte",
-  googleDestinationCatalog.includes("google_photo_name") &&
-    catalogImage.includes("googlePhotoName"),
+  "Photos des lieux limitées à Wikimedia Commons",
+  !catalogImage.includes("googlePhotoName") && catalogImage.includes("CategoryIllustration"),
 );
 check(
   "Fiches établissement conservent coordonnées et recherche photo",

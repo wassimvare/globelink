@@ -52,7 +52,7 @@ Variables :
 - `YELP_API_KEY`
 - `YELP_API_BASE_URL` optionnel, defaut `https://api.yelp.com/v3`
 
-Google Places reste utilise pour les photos exactes et les restaurants de destination si `GOOGLE_PLACES_API_KEY` ou `GOOGLE_MAPS_API_KEY` est configure.
+Google Places/Maps n'est plus utilise (voir `docs/zero-cost-search.md`). Les photos viennent uniquement de Wikimedia Commons ; sans photo libre, une illustration de categorie est affichee.
 
 ## Comportement sans cle API
 

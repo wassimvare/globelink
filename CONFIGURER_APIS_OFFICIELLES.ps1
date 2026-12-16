@@ -93,8 +93,10 @@ $Env["GETYOURGUIDE_API_BASE_URL"] = "https://api.getyourguide.com/1"
 Put-IfValue $Env "YELP_API_KEY" (Read-SecretValue "YELP_API_KEY" "Restaurants Yelp - API key")
 $Env["YELP_API_BASE_URL"] = "https://api.yelp.com/v3"
 
-Put-IfValue $Env "GOOGLE_PLACES_API_KEY" (Read-SecretValue "GOOGLE_PLACES_API_KEY" "Photos Google Places - API key" $true)
-Put-IfValue $Env "GOOGLE_MAPS_API_KEY" (Read-SecretValue "GOOGLE_MAPS_API_KEY" "Photos Google Maps - API key alternative" $true)
+# Google Places/Maps retire : on supprime les anciennes cles locales si elles existent.
+foreach ($Obsolete in @("GOOGLE_PLACES_API_KEY", "GLOBELINK_GOOGLE_PLACES_API_KEY", "GOOGLE_MAPS_API_KEY")) {
+  if ($Env.Contains($Obsolete)) { $Env.Remove($Obsolete) }
+}
 
 Save-Env $EnvPath $Env
 

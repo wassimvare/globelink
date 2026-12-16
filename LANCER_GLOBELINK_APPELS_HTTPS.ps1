@@ -108,58 +108,14 @@ function Set-DotEnvValue([string]$Path, [string]$Name, [string]$Value) {
   [Environment]::SetEnvironmentVariable($Name, $Value, "Process")
 }
 
-function Restore-GlobeLinkGooglePlacesKey([string]$EnvPath) {
-  $Current = Get-DotEnvValue $EnvPath "GOOGLE_PLACES_API_KEY"
-  if (-not [string]::IsNullOrWhiteSpace($Current)) {
-    try { [Environment]::SetEnvironmentVariable("GLOBELINK_GOOGLE_PLACES_API_KEY", $Current, "User") } catch {}
-    return
-  }
-
-  $Saved = [Environment]::GetEnvironmentVariable("GLOBELINK_GOOGLE_PLACES_API_KEY", "User")
-  if (-not [string]::IsNullOrWhiteSpace($Saved)) {
-    Set-DotEnvValue $EnvPath "GOOGLE_PLACES_API_KEY" $Saved
-    Write-Host "Cle Google Places restauree automatiquement." -ForegroundColor Green
-    return
-  }
-
-  # When a new GlobeLink ZIP is extracted near an older version, reuse only
-  # the server-side Places key. Other secrets/configuration are left untouched.
-  # We scan a few parent levels because ZIP tools often create an extra folder
-  # such as GlobeLink-V11/.../GlobeLink-V10-Publication.
-  try {
-    $Roots = New-Object System.Collections.Generic.List[string]
-    $Cursor = Split-Path -Parent $PSScriptRoot
-    for ($i = 0; $i -lt 3 -and -not [string]::IsNullOrWhiteSpace($Cursor); $i++) {
-      if (Test-Path -LiteralPath $Cursor) { $Roots.Add($Cursor) }
-      $Next = Split-Path -Parent $Cursor
-      if ($Next -eq $Cursor) { break }
-      $Cursor = $Next
-    }
-
-    $CandidateEnvs = New-Object System.Collections.Generic.List[string]
-    foreach ($Root in $Roots) {
-      $Folders = @(Get-ChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match '(?i)globelink' } |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 20)
-      foreach ($Folder in $Folders) {
-        $CandidateEnvs.Add((Join-Path $Folder.FullName ".env"))
-        $NestedProject = Join-Path $Folder.FullName "GlobeLink-V10-Publication"
-        $CandidateEnvs.Add((Join-Path $NestedProject ".env"))
-      }
-    }
-
-    foreach ($CandidateEnv in ($CandidateEnvs | Select-Object -Unique)) {
-      if ($CandidateEnv -eq $EnvPath -or -not (Test-Path -LiteralPath $CandidateEnv)) { continue }
-      $Candidate = Get-DotEnvValue $CandidateEnv "GOOGLE_PLACES_API_KEY"
-      if ([string]::IsNullOrWhiteSpace($Candidate) -or $Candidate.Length -lt 20) { continue }
-      Set-DotEnvValue $EnvPath "GOOGLE_PLACES_API_KEY" $Candidate
-      try { [Environment]::SetEnvironmentVariable("GLOBELINK_GOOGLE_PLACES_API_KEY", $Candidate, "User") } catch {}
-      Write-Host "Cle Google Places reprise depuis une version GlobeLink precedente." -ForegroundColor Green
-      return
-    }
-  } catch {
-    Write-AutoSetupLog "Restauration Google Places ignoree: $($_.Exception.Message)"
+# Google Places/Maps et Gemini ne sont plus utilises (docs/zero-cost-search.md).
+# Le lanceur ne modifie pas le .env : il signale seulement les cles devenues inutiles.
+function Show-GlobeLinkObsoleteKeys([string]$EnvPath) {
+  if (-not (Test-Path -LiteralPath $EnvPath)) { return }
+  $Obsolete = '^(GOOGLE_PLACES_API_KEY|GLOBELINK_GOOGLE_PLACES_API_KEY|GOOGLE_MAPS_API_KEY|GEMINI_API_KEY|GEMINI_MODEL)=.+'
+  $Found = @(Get-Content -LiteralPath $EnvPath -Encoding UTF8 | Where-Object { $_ -match $Obsolete } | ForEach-Object { ($_ -split '=')[0] })
+  if ($Found.Count -gt 0) {
+    Write-Host ("Variables obsoletes a retirer de .env : " + ($Found -join ", ")) -ForegroundColor Yellow
   }
 }
 
@@ -399,9 +355,7 @@ if ($NeedsSetup) {
     "SUPABASE_URL=`"$ProjectUrl`"",
     "SUPABASE_SERVICE_ROLE_KEY=`"`"",
     "ADMIN_BOOTSTRAP_USER_ID=`"`"",
-    "GEMINI_API_KEY=`"`"",
-    "GOOGLE_PLACES_API_KEY=`"`"",
-    "GEMINI_MODEL=`"gemini-3.6-flash`"",
+    "AI_PROVIDER_ENABLED=`"false`"",
     "CATALOG_SYNC_SECRET=`"`"",
     "AMADEUS_CLIENT_ID=`"`"",
     "AMADEUS_CLIENT_SECRET=`"`"",
@@ -442,7 +396,7 @@ if ($BrowserKey -match '(?i)^sb_secret_' -or $BrowserKey -match '(?i)service[_-]
   Stop-WithMessage "La cle privee a ete placee dans VITE_SUPABASE_PUBLISHABLE_KEY. Relance CONFIGURER_PROJET_SUPABASE.bat."
 }
 
-Restore-GlobeLinkGooglePlacesKey $EnvFile
+Show-GlobeLinkObsoleteKeys $EnvFile
 Import-DotEnvFile $EnvFile
 
 New-Item -ItemType Directory -Force -Path $RuntimeDir,$NpmCache,$TempDir | Out-Null

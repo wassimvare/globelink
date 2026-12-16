@@ -2,6 +2,8 @@
 @source "../src";
 @import "tw-animate-css";
 @import "leaflet/dist/leaflet.css";
+/* Police Manrope auto-hébergée (OFL-1.1) : plus d'appel aux serveurs de polices Google. */
+@import "@fontsource-variable/manrope";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -36,7 +38,7 @@
   --color-ocean-teal: var(--ocean-teal);
   --color-ocean-glow: var(--ocean-glow);
   --font-display: "Fraunces", ui-serif, Georgia, serif;
-  --font-sans: "Manrope", "Avenir Next", "Segoe UI Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope Variable", "Manrope", "Avenir Next", "Segoe UI Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -1102,7 +1104,7 @@ html.is-standalone body {
 :root {
   --radius: 0.9rem;
   --font-display:
-    "Manrope", "Avenir Next", "Segoe UI Variable", ui-sans-serif, system-ui, sans-serif;
+    "Manrope Variable", "Manrope", "Avenir Next", "Segoe UI Variable", ui-sans-serif, system-ui, sans-serif;
   --background: oklch(0.975 0.008 218);
   --foreground: oklch(0.2 0.035 236);
   --card: oklch(0.997 0.003 220);

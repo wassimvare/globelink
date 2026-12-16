@@ -1101,7 +1101,7 @@ function PlaceReviewsTab() {
         <div className="grid gap-3 lg:grid-cols-2">
           {data.map((place: any) => {
             const profile = Array.isArray(place.profiles) ? place.profiles[0] : place.profiles;
-            const mapsUrl = `https://www.google.com/maps?q=${place.lat},${place.lng}`;
+            const mapsUrl = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=17/${place.lat}/${place.lng}`;
             const recommendation = AI_RECOMMENDATION_CONFIG[getAiRecommendation(place)];
             const RecommendationIcon = recommendation.icon;
             return (

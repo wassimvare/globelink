@@ -14,7 +14,13 @@ const checks = [
   [live.includes("dedupeVerifiedCatalogItems"), "Catalogue live utilise le quality gate"],
   [reliability.includes("BLOCKED_GENERIC_IMAGE_HOSTS"), "Images génériques/stock bloquées"],
   [reliability.includes("0,0 is a common upstream fallback"), "Coordonnées 0,0 rejetées"],
-  [image.includes("Photo officielle indisponible"), "Absence de photo n'invente pas d'image"],
+  [
+    image.includes("<CategoryIllustration") &&
+      fs.readFileSync(new URL("../src/components/CategoryIllustration.tsx", import.meta.url), "utf8").includes(
+        "aucune photo libre disponible",
+      ),
+    "Absence de photo n'invente pas d'image (illustration de catégorie)",
+  ],
 ];
 
 let failed = 0;

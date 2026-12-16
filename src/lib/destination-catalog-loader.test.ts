@@ -7,27 +7,20 @@ const normalize = (items: ReturnType<typeof rows>) => [
   ...new Map(items.map((item) => [item.id, item])).values(),
 ];
 describe("destination local-first loading", () => {
-  it("never calls public sources or Google when the database covers all categories", async () => {
-    const source = vi.fn(),
-      google = vi.fn();
+  it("n'appelle pas les sources publiques quand la base couvre toutes les catégories", async () => {
+    const source = vi.fn();
     expect(
       await loadLocalFirstDestinationCatalog({
         cached: [],
         local: async () => rows(),
         publicSources: [source],
-        google,
         normalize,
       }),
     ).toHaveLength(9);
     expect(source).not.toHaveBeenCalled();
-    expect(google).not.toHaveBeenCalled();
   });
-  it("tries free sources before Google and only requests missing categories", async () => {
+  it("complète avec les sources publiques gratuites, sans recours payant", async () => {
     const calls: string[] = [];
-    const google = vi.fn(async (kinds) => {
-      calls.push("google");
-      return rows(kinds);
-    });
     const result = await loadLocalFirstDestinationCatalog({
       cached: [],
       local: async () => rows(["activity"]),
@@ -37,14 +30,13 @@ describe("destination local-first loading", () => {
           return rows(["restaurant"]);
         },
       ],
-      google,
       normalize,
     });
-    expect(calls).toEqual(["public", "google"]);
-    expect(google).toHaveBeenCalledWith(["hotel"]);
-    expect(result).toHaveLength(9);
+    expect(calls).toEqual(["public"]);
+    // La catégorie hôtel reste vide : aucun service payant n'est appelé en secours.
+    expect(result).toHaveLength(6);
   });
-  it("keeps partial local results when all fallbacks fail", async () => {
+  it("garde les résultats locaux partiels quand toutes les sources échouent", async () => {
     const result = await loadLocalFirstDestinationCatalog({
       cached: rows(["activity"]),
       local: async () => {
@@ -55,22 +47,8 @@ describe("destination local-first loading", () => {
           throw Error();
         },
       ],
-      google: async () => {
-        throw Error();
-      },
       normalize,
     });
     expect(result).toHaveLength(3);
-  });
-  it("does not call Google when public data fills the local gaps", async () => {
-    const google = vi.fn();
-    await loadLocalFirstDestinationCatalog({
-      cached: [],
-      local: async () => rows(["activity"]),
-      publicSources: [async () => rows(["restaurant", "hotel"])],
-      google,
-      normalize,
-    });
-    expect(google).not.toHaveBeenCalled();
   });
 });

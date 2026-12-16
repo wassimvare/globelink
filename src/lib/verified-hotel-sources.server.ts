@@ -1,4 +1,3 @@
-import { fetchOfficialCatalogRows } from "./official-catalog-apis.functions";
 import { geocodeCityForServer } from "./place-geocoding.functions";
 import type {
   TravelPriceSearchContext,
@@ -406,8 +405,7 @@ export function parseBookingHotelSource(
 
 function hotelQualityScore(source: TravelPriceSource) {
   const hotel = source.hotel;
-  const authority =
-    source.authority === "booking_api" ? 1_000 : source.authority === "google_places" ? 700 : 500;
+  const authority = source.authority === "booking_api" ? 1_000 : 500;
   const rating = Number(hotel?.rating) || 0;
   const reviews = Math.max(0, Number(hotel?.reviewsCount) || 0);
   const stars = Number(hotel?.stars) || 0;
@@ -561,46 +559,6 @@ function candidateHotelEvidence(
   };
 }
 
-async function fetchGoogleHotelSources(context: TravelPriceSearchContext, stay: HotelStay | null) {
-  if (!context.city && !context.country) return [];
-  const rows = await fetchOfficialCatalogRows({
-    kinds: ["hotel"],
-    city: context.city,
-    country: context.country,
-    limit: 18,
-  });
-  return rows
-    .filter((row) => row.kind === "hotel" && row.provider === "google-places")
-    .flatMap((row) => {
-      const url = safeHttps(row.source_url) ?? safeHttps(row.booking_url);
-      const name = cleanText(row.title, 180);
-      if (!url || !name) return [];
-      const rating = numberValue(row.rating);
-      const reviewsCount = Math.max(0, Math.trunc(numberValue(row.reviews_count) ?? 0));
-      return [
-        {
-          title: name,
-          url,
-          snippet: [
-            `Établissement vérifié par Google Places à ${[context.city, context.country].filter(Boolean).join(", ")}`,
-            rating !== null ? `note ${rating.toFixed(1)}/5` : "",
-            reviewsCount > 0 ? `${reviewsCount.toLocaleString("fr-FR")} avis` : "",
-            "aucun prix daté fourni : utiliser une estimation IA+ si nécessaire",
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          category: "hotel" as const,
-          authority: "google_places" as const,
-          priceUsable: false,
-          hotel: candidateHotelEvidence(name, rating, reviewsCount, stay),
-        },
-      ];
-    })
-    .filter((source) => (source.hotel.rating ?? 5) >= 3.5)
-    .sort((left, right) => hotelQualityScore(right) - hotelQualityScore(left))
-    .slice(0, MAX_HOTEL_SOURCES);
-}
-
 async function fetchCatalogHotelSources(
   db: any,
   context: TravelPriceSearchContext,
@@ -613,7 +571,7 @@ async function fetchCatalogHotelSources(
     .eq("kind", "hotel")
     .eq("published", true)
     .eq("admin_hidden", false)
-    .in("provider", ["booking-com", "booking", "google-places"])
+    .in("provider", ["booking-com", "booking"])
     .ilike("city", cleanText(context.city, 100))
     .order("rating", { ascending: false })
     .limit(18);
@@ -680,10 +638,7 @@ export async function searchVerifiedHotelSources(
   const cached = resultCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.sources;
 
-  const tasks: Array<Promise<TravelPriceSource[]>> = [
-    fetchGoogleHotelSources(context, stay),
-    fetchCatalogHotelSources(db, context, stay),
-  ];
+  const tasks: Array<Promise<TravelPriceSource[]>> = [fetchCatalogHotelSources(db, context, stay)];
   if (stay && bookingConfiguration()) tasks.unshift(fetchBookingHotelSources(context, stay));
 
   const settled = await Promise.allSettled(tasks);

@@ -16,6 +16,7 @@
     "test": "vitest run",
     "check": "npm run check:security && npm run check:phase1 && npm run check:phase2 && npm run check:phase3 && npm run check:phase4 && npm run check:phase5 && npm run check:phase6 && npm run check:phase7 && npm run check:travel-match && npm run check:map && npm run check:explorer && npm run check:add-to-trip && npm run lint && npm run generate-routes && npm run typecheck && npm run test && npm run build",
     "check:security": "node scripts/security-check.mjs",
+    "check:zero-cost": "node scripts/zero-cost-validate.mjs",
     "check:apis": "node scripts/check-official-apis.mjs",
     "check:provider-keys": "node scripts/smoke-provider-keys.mjs",
     "check:phase1": "node scripts/phase1-validate.mjs",
@@ -33,6 +34,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.7",
+    "@fontsource-variable/manrope": "^5.3.2",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/cloud-auth-js": "^1.1.2",
     "@radix-ui/react-accordion": "^1.2.12",

@@ -154,9 +154,10 @@ export async function fetchLiveCatalog(
     city: options.city,
     country: options.country,
   });
-  return uniqueCatalogRows(
-    visibleCatalogRows([...officialRows, ...localAndPublic]),
-  ).slice(0, limit);
+  return uniqueCatalogRows(visibleCatalogRows([...officialRows, ...localAndPublic])).slice(
+    0,
+    limit,
+  );
 }
 
 const VIEWPORT_SELECT =
@@ -256,7 +257,9 @@ export async function fetchFastViewportCatalog(
 
   // Fill gaps from the public OSM/browser layer before considering Google.
   try {
-    const publicRows = (await fetchBrowserViewportCatalog(bounds, { mode: "fast" })) as LiveCatalogItem[];
+    const publicRows = (await fetchBrowserViewportCatalog(bounds, {
+      mode: "fast",
+    })) as LiveCatalogItem[];
     zeroCostRows = uniqueCatalogRows(
       filterReliableMapCatalogItems(
         visibleCatalogRows([...zeroCostRows, ...publicRows].map(enrichCatalogRow)),
@@ -442,7 +445,6 @@ export function providerLabel(provider: string) {
     "openstreetmap-live": "OpenStreetMap (direct)",
     "openstreetmap-browser": "OpenStreetMap (direct navigateur)",
     "wikidata-public": "Wikidata (API publique)",
-    "google-places": "Google Places",
     ticketmaster: "Ticketmaster",
     "booking-com": "Booking.com",
     booking: "Booking.com",

@@ -92,9 +92,9 @@ function ActivitiesExplorerPage() {
                 Activités dans tous les pays
               </h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-                Lieux et activités réels issus de sources vérifiables. Google Places et Ticketmaster
-                restent prioritaires quand ils sont disponibles. Aucune image générique n’est utilisée
-                comme photo de lieu.
+                Lieux et activités réels issus de sources ouvertes (OpenStreetMap, Wikidata,
+                Wikivoyage) et, si configuré, des événements Ticketmaster. Photos Wikimedia Commons
+                créditées ; sans photo libre, une illustration de catégorie est affichée.
               </p>
               <p className="mt-2 text-xs font-semibold text-primary">
                 {activities.length} activité{activities.length > 1 ? "s" : ""} · {countryCount} pays
