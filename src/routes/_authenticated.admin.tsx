@@ -41,6 +41,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { OpenSourcesPanel } from "@/components/admin/OpenSourcesPanel";
 import { toast } from "sonner";
 import {
   Shield,
@@ -1298,6 +1299,8 @@ function CatalogTab() {
     queryFn: () => listRuns(),
   });
 
+  const catalogRuns = (runs as any[]).filter((run) => (run.run_kind ?? "catalog") === "catalog");
+
   const remove = useMutation({
     mutationFn: (item: any) =>
       deleteItem({ data: { id: item.id, reason: "Supprimé depuis l’administration GlobeLink" } }),
@@ -1400,14 +1403,17 @@ function CatalogTab() {
             </Button>
           </div>
         </div>
-        {runs[0] && (
+        {catalogRuns[0] && (
           <div className="mt-4 rounded-xl border border-border bg-background/60 p-3 text-xs text-muted-foreground">
-            Dernier passage : {new Date(runs[0].started_at).toLocaleString()} · statut{" "}
-            <strong className="text-foreground">{runs[0].status}</strong> ·{" "}
-            {runs[0].imported_count ?? 0} éléments traités · {runs[0].areas_count ?? 0} zones
+            Dernier passage : {new Date(catalogRuns[0].started_at).toLocaleString()} · statut{" "}
+            <strong className="text-foreground">{catalogRuns[0].status}</strong> ·{" "}
+            {catalogRuns[0].imported_count ?? 0} éléments traités · {catalogRuns[0].areas_count ?? 0}{" "}
+            zones
           </div>
         )}
       </section>
+
+      <OpenSourcesPanel areas={areas as any[]} runs={runs as any[]} />
 
       <section className="surface-card rounded-2xl p-4">
         <h3 className="font-semibold">Zones surveillées</h3>
@@ -1495,6 +1501,13 @@ function CatalogTab() {
                   ? `Mise à jour ${new Date(area.last_synced_at).toLocaleString()}`
                   : "Jamais synchronisée"}
               </p>
+              {Object.keys(area.source_state ?? {}).length > 0 && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {Object.entries(area.source_state as Record<string, string>)
+                    .map(([source, at]) => `${source} ${new Date(at).toLocaleDateString()}`)
+                    .join(" · ")}
+                </p>
+              )}
             </div>
           ))}
         </div>

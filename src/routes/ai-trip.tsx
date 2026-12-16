@@ -22,6 +22,8 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth-context";
 import { askGlobeLinkFree } from "@/lib/ai-free.functions";
 import { SearchResultCards } from "@/components/search/SearchResultCards";
+import { CityGuideCard } from "@/components/search/CityGuideCard";
+import type { CityGuide } from "@/lib/search/city-guide";
 import type { GlobeLinkSearchResult } from "@/lib/search/catalog-search";
 
 const search = z.object({
@@ -53,6 +55,7 @@ type ChatTurn = {
   upgradePrompt?: string;
   results?: GlobeLinkSearchResult[];
   understood?: string[];
+  cityGuide?: CityGuide | null;
 };
 
 function getFreeAiErrorMessage(error: unknown) {
@@ -116,6 +119,7 @@ function FreeAiPage() {
             upgradePrompt: message,
             results: data.results,
             understood: data.understood,
+            cityGuide: data.cityGuide,
           } satisfies ChatTurn,
         ].slice(-12),
       );
@@ -222,6 +226,7 @@ function FreeAiPage() {
                         <ReactMarkdown>{turn.content}</ReactMarkdown>
                       </div>
                       <SearchResultCards results={turn.results ?? []} />
+                      <CityGuideCard guide={turn.cityGuide} />
                       {turn.upgradeRecommended && (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl border border-violet-400/20 bg-violet-500/[0.06] p-3 sm:flex-row sm:items-center sm:justify-between">
                           <p className="text-xs text-muted-foreground">Cette demande va plus loin qu’une recherche : IA+ peut construire un programme jour par jour et l’appliquer à ton carnet.</p>

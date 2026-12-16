@@ -88,6 +88,48 @@ if (STAGE >= 3) {
   );
 }
 
+if (STAGE >= 4) {
+  // Étape 4 — sources ouvertes : connecteurs modulaires, aucune source non
+  // commerciale (Open-Meteo), MET Norway coupé tant que ses conditions ne sont
+  // pas acceptées, migration réversible.
+  const connectors = ["shared", "wikivoyage", "wikidata", "osm", "rss"];
+  for (const name of connectors) {
+    const file = `supabase/functions/sync-travel-catalog/connectors/${name}.ts`;
+    check(`connecteur ${name} présent et testé`, read(file) && read(file.replace(/\.ts$/, ".test.ts")));
+  }
+  const codeFiles = ["src", "supabase"]
+    .flatMap((dir) => walk(path.join(rootPath, dir)))
+    .filter((file) => /\.(ts|tsx)$/.test(file));
+  const openMeteo = codeFiles
+    .filter((file) =>
+      /open-meteo\.com/i.test(
+        fs
+          .readFileSync(file, "utf8")
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/^\s*\/\/.*$/gm, ""),
+      ),
+    )
+    .map((file) => path.relative(rootPath, file));
+  check("aucun appel à Open-Meteo (usage non commercial)", openMeteo.length === 0, openMeteo.join(", "));
+  const weather = read("src/lib/weather/weather.server.ts") ?? "";
+  check(
+    "météo MET Norway coupée sans acceptation des conditions et sans contact",
+    weather.includes("terms_accepted_at") && weather.includes("contact"),
+  );
+  const shared = read("supabase/functions/sync-travel-catalog/connectors/shared.ts") ?? "";
+  check("User-Agent identifiable pour le robot de collecte", shared.includes("GlobeLinkCatalogBot"));
+  const migration = read("supabase/migrations/20261217120000_zero_cost_open_sources.sql") ?? "";
+  check(
+    "migration des sources ouvertes idempotente avec rollback",
+    /create table if not exists public\.catalog_source_settings/.test(migration) &&
+      !!read("supabase/rollback/20261217120000_zero_cost_open_sources.down.sql"),
+  );
+  check(
+    "cron des sources ouvertes décalé de 04:15 et 04:45",
+    migration.includes("'25 5 * * *'"),
+  );
+}
+
 let failed = 0;
 for (const result of results) {
   console.log(

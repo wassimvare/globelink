@@ -40,7 +40,7 @@ type PlaceEvidence = {
   locationFound: boolean;
   label: string | null;
   distanceKm: number | null;
-  provider: "nominatim" | "open-meteo";
+  provider: "nominatim" | "gazetteer";
 };
 
 function cleanText(value: unknown, max: number) {

@@ -39,6 +39,7 @@ import { Input } from "@/components/ui/input";
 import { TripBudgetTravelersFields } from "@/components/trips/TripBudgetTravelersFields";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { geocodeDestinationLocation } from "@/lib/place-geocoding.functions";
 import { useAuth } from "@/lib/auth-context";
 import {
   MAP_TILE_ATTRIBUTION,
@@ -1040,23 +1041,15 @@ function TripRouteMap({ entries, zoomLevel = 4 }: { entries: any[]; zoomLevel?: 
 
 // recap-media-map-fix
 async function geocodeRecapLocation(city?: string | null, country?: string | null) {
-  const query = [city, country].filter(Boolean).join(", ").trim();
+  // Géocodage côté serveur : villes connues de GlobeLink, sinon Nominatim
+  // (cache, une requête par seconde au plus). Plus d'appel direct à Open-Meteo.
+  const query = String(city ?? "").trim() || String(country ?? "").trim();
   if (!query) return null;
   try {
-    const response = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=fr&format=json`,
-    );
-    if (!response.ok) return null;
-    const payload = (await response.json()) as {
-      results?: Array<{ latitude: number; longitude: number; country?: string; name?: string }>;
-    };
-    const requestedCountry = String(country ?? "").trim().toLocaleLowerCase("fr");
-    const result =
-      payload.results?.find((item) =>
-        requestedCountry ? String(item.country ?? "").toLocaleLowerCase("fr").includes(requestedCountry) : true,
-      ) ?? payload.results?.[0];
-    if (!result || !Number.isFinite(result.latitude) || !Number.isFinite(result.longitude)) return null;
-    return { lat: Number(result.latitude), lng: Number(result.longitude) };
+    const result = await geocodeDestinationLocation({
+      data: { city: query, country: String(country ?? "").trim() },
+    });
+    return result ? { lat: result.lat, lng: result.lng } : null;
   } catch {
     return null;
   }

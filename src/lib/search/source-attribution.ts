@@ -12,6 +12,8 @@ export type CatalogAttribution = {
   sourceLabel: string;
   sourceUrl: string | null;
   author: string;
+  /** Page listant les auteurs (historique Wikivoyage), quand elle existe. */
+  authorUrl: string | null;
   license: string;
   licenseUrl: string | null;
   image: {
@@ -20,6 +22,8 @@ export type CatalogAttribution = {
     author: string | null;
     sourceUrl: string;
   } | null;
+  /** Fiche issue d'une source non vérifiée (flux RSS) : badge « À vérifier ». */
+  needsVerification: boolean;
 };
 
 const ODBL_URL = "https://www.openstreetmap.org/copyright";
@@ -67,6 +71,8 @@ export function catalogItemAttribution(item: CatalogAttributionInput): CatalogAt
       license: "ODbL 1.0",
       licenseUrl: ODBL_URL,
       image,
+      authorUrl: null,
+      needsVerification: false,
     };
   }
   if (provider === "wikivoyage") {
@@ -78,6 +84,8 @@ export function catalogItemAttribution(item: CatalogAttributionInput): CatalogAt
       license: "CC BY-SA 4.0",
       licenseUrl: CC_BY_SA_4_URL,
       image,
+      authorUrl: safeHttpsUrl(tags.wikivoyage_history_url),
+      needsVerification: false,
     };
   }
   if (provider === "wikidata") {
@@ -88,6 +96,8 @@ export function catalogItemAttribution(item: CatalogAttributionInput): CatalogAt
       license: "CC0 1.0",
       licenseUrl: CC0_URL,
       image,
+      authorUrl: null,
+      needsVerification: false,
     };
   }
   if (provider === "ticketmaster") {
@@ -98,6 +108,8 @@ export function catalogItemAttribution(item: CatalogAttributionInput): CatalogAt
       license: "Conditions d'utilisation de Ticketmaster",
       licenseUrl: null,
       image,
+      authorUrl: null,
+      needsVerification: false,
     };
   }
   if (provider === "tourism-rss") {
@@ -108,6 +120,8 @@ export function catalogItemAttribution(item: CatalogAttributionInput): CatalogAt
       license: text(tags.feed_license, 80) || "Licence de la source (à vérifier)",
       licenseUrl: safeHttpsUrl(tags.feed_license_url),
       image,
+      authorUrl: null,
+      needsVerification: tags.verification_status !== "verifie",
     };
   }
   if (provider === "community" || provider === "globelink") {
@@ -118,6 +132,8 @@ export function catalogItemAttribution(item: CatalogAttributionInput): CatalogAt
       license: "Contribution GlobeLink",
       licenseUrl: null,
       image,
+      authorUrl: null,
+      needsVerification: false,
     };
   }
   let host = provider || "source externe";
@@ -129,6 +145,8 @@ export function catalogItemAttribution(item: CatalogAttributionInput): CatalogAt
     license: "Licence de la source (à vérifier)",
     licenseUrl: null,
     image,
+    authorUrl: null,
+    needsVerification: false,
   };
 }
 

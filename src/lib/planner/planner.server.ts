@@ -192,6 +192,7 @@ export async function buildRuleBasedResearch(
   const result = await answerGlobeLinkSearch(client, contextual, {
     limit: input.compare ? 4 : 8,
     now: input.now,
+    withCityGuide: false,
   });
   const lines = [`## Recommandation IA+\n${result.answer}`];
   if (result.results.length) {

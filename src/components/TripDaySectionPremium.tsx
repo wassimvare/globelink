@@ -33,6 +33,7 @@ import {
   type DayProgramSectionKey,
 } from "@/features/travel/day-program";
 import { refreshTripDayWeather } from "@/lib/trip-weather.functions";
+import { MET_ATTRIBUTION, MET_ATTRIBUTION_URL } from "@/lib/weather/met-norway";
 import { setTripProgramSelection } from "@/lib/trip-program-selection.functions";
 import { geocodePlaceLocation } from "@/lib/place-geocoding.functions";
 import { parseExpenseAmount } from "@/features/travel/trip-journey";
@@ -60,8 +61,10 @@ import {
 
 const WEATHER = [
   { icon: "☀️", label: "Ensoleillé" },
+  { icon: "🌤️", label: "Plutôt ensoleillé" },
   { icon: "⛅️", label: "Clair" },
   { icon: "☁️", label: "Nuageux" },
+  { icon: "🌦️", label: "Averses" },
   { icon: "🌧️", label: "Pluie" },
   { icon: "⛈️", label: "Orage" },
   { icon: "🌫️", label: "Brume" },
@@ -313,14 +316,15 @@ function parseProgram(raw: string | null | undefined): ProgramSection[] {
 }
 
 function weatherFromCode(code: number) {
-  if (code === 0) return WEATHER[0];
-  if ([1, 2].includes(code)) return WEATHER[1];
-  if (code === 3) return WEATHER[2];
-  if ([45, 48].includes(code)) return WEATHER[5];
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return WEATHER[3];
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return WEATHER[6];
-  if ([95, 96, 99].includes(code)) return WEATHER[4];
-  return WEATHER[1];
+  const pick = (icon: string) => WEATHER.find((item) => item.icon === icon) ?? WEATHER[2];
+  if (code === 0) return pick("☀️");
+  if ([1, 2].includes(code)) return pick("⛅️");
+  if (code === 3) return pick("☁️");
+  if ([45, 48].includes(code)) return pick("🌫️");
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return pick("🌧️");
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return pick("❄️");
+  if ([95, 96, 99].includes(code)) return pick("⛈️");
+  return pick("⛅️");
 }
 
 function weatherLabel(icon?: string | null) {
@@ -1021,6 +1025,7 @@ function WeatherEditor({
       <DialogTrigger asChild>
         <button
           type="button"
+          title="Prévision indicative · données MET Norway (CC BY 4.0)"
           className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-background/70 px-4 text-sm font-medium transition hover:border-primary/40"
         >
           {loading ? (
@@ -1066,6 +1071,18 @@ function WeatherEditor({
             value={draftTemp}
             onChange={(event) => setDraftTemp(event.target.value)}
           />
+          <p className="text-xs text-muted-foreground">
+            Prévision automatique indicative, jusqu'à 9 jours à l'avance :{" "}
+            <a
+              href={MET_ATTRIBUTION_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              {MET_ATTRIBUTION}
+            </a>
+            . Vous pouvez la corriger à la main.
+          </p>
         </div>
         <DialogFooter>
           <Button

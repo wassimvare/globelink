@@ -66,7 +66,7 @@ export type CatalogSearchOutcome = {
 
 export type SearchRpcClient = {
   rpc: (
-    fn: "search_catalog",
+    fn: "search_catalog" | "get_area_guide",
     args: Record<string, unknown>,
   ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
 };
@@ -90,6 +90,12 @@ const PUBLIC_TAG_KEYS = [
   "wikivoyage_lang",
   "wikivoyage_section",
   "wikivoyage_authors",
+  "wikivoyage_history_url",
+  "wikivoyage_section_label",
+  "wikivoyage_url",
+  "verification_status",
+  "inception_year",
+  "wikidata_website",
   "feed_title",
   "feed_author",
   "feed_license",

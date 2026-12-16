@@ -5,6 +5,11 @@ import {
   reviewPlaceWithRules,
   type SubmitPlaceInput,
 } from "@/lib/place-moderation.functions";
+import {
+  type OpenSourceName,
+  validateRssFeed,
+  validateSourceUpdate,
+} from "@/lib/catalog/source-settings";
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
   const { data, error } = await ctx.supabase
@@ -982,5 +987,183 @@ export const adminConfigureCatalogCron = createServerFn({ method: "POST" })
       String(result?.jobId ?? "daily"),
       { schedule: data.schedule },
     );
+    return result ?? { ok: true };
+  });
+
+/* ---------------- Sources ouvertes (Wikivoyage, Wikidata, OSM, météo, RSS) ---------------- */
+
+export const adminListOpenSources = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const db = await getAdminDb(context);
+    const [settings, feeds] = await Promise.all([
+      db
+        .from("catalog_source_settings")
+        .select(
+          "source,enabled,per_run_quota,config,terms_accepted_at,last_run_at,last_status,last_error",
+        ),
+      db
+        .from("catalog_rss_feeds")
+        .select(
+          "id,url,title,author,license,license_url,area_id,enabled,last_fetched_at,last_status,last_error",
+        )
+        .order("created_at", { ascending: true }),
+    ]);
+    // Migration pas encore appliquée : l'interface l'indique au lieu d'échouer.
+    if (settings.error)
+      return {
+        schemaReady: false,
+        settings: [] as Array<never>,
+        feeds: [] as Array<never>,
+      };
+    const settingRows = (settings.data ?? []) as Array<Record<string, any>>;
+    return {
+      schemaReady: true,
+      settings: settingRows.map((row) => ({
+        source: row.source as OpenSourceName,
+        enabled: Boolean(row.enabled),
+        per_run_quota: Number(row.per_run_quota) || 0,
+        contact: typeof row.config?.contact === "string" ? (row.config.contact as string) : "",
+        languages: Array.isArray(row.config?.languages)
+          ? (row.config.languages as unknown[]).map(String)
+          : null,
+        terms_accepted_at: (row.terms_accepted_at as string | null) ?? null,
+        last_run_at: (row.last_run_at as string | null) ?? null,
+        last_status: (row.last_status as string | null) ?? null,
+        last_error: (row.last_error as string | null) ?? null,
+      })),
+      feeds: (feeds.data ?? []) as Array<{
+        id: string;
+        url: string;
+        title: string;
+        author: string | null;
+        license: string;
+        license_url: string | null;
+        area_id: string | null;
+        enabled: boolean;
+        last_fetched_at: string | null;
+        last_status: string | null;
+        last_error: string | null;
+      }>,
+    };
+  });
+
+export const adminUpdateOpenSource = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((raw: unknown) => validateSourceUpdate(raw))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const db = await getAdminDb(context);
+    const { data: current, error: readError } = await db
+      .from("catalog_source_settings")
+      .select("config,terms_accepted_at")
+      .eq("source", data.source)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (!current) throw new Error("Source introuvable : appliquez d'abord la migration.");
+    const config: Record<string, unknown> = { ...(current.config ?? {}) };
+    if (data.source === "met_norway" || data.source === "wikivoyage" || data.source === "wikidata")
+      config.contact = data.contact ?? "";
+    if (data.languages) config.languages = data.languages;
+    const payload: Record<string, unknown> = {
+      enabled: data.enabled,
+      per_run_quota: data.perRunQuota,
+      config,
+    };
+    if (data.source === "met_norway") {
+      if (data.acceptTerms && !current.terms_accepted_at) {
+        payload.terms_accepted_at = new Date().toISOString();
+        payload.terms_accepted_by = context.userId;
+      } else if (!data.acceptTerms) {
+        // Retrait de l'acceptation : la météo est coupée immédiatement.
+        payload.terms_accepted_at = null;
+        payload.terms_accepted_by = null;
+        payload.enabled = false;
+      }
+    }
+    const { error } = await db
+      .from("catalog_source_settings")
+      .update(payload)
+      .eq("source", data.source);
+    if (error) throw new Error(error.message);
+    await audit(context, "catalog.source.update", "catalog_source", data.source, {
+      enabled: payload.enabled,
+      per_run_quota: data.perRunQuota,
+      terms_accepted: data.source === "met_norway" ? data.acceptTerms : undefined,
+    });
+    return { ok: true };
+  });
+
+export const adminUpsertRssFeed = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((raw: unknown) => validateRssFeed(raw))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const db = await getAdminDb(context);
+    const payload = {
+      url: data.url,
+      title: data.title,
+      author: data.author,
+      license: data.license,
+      license_url: data.licenseUrl,
+      area_id: data.areaId,
+      enabled: data.enabled,
+    };
+    const result = data.id
+      ? await db.from("catalog_rss_feeds").update(payload).eq("id", data.id)
+      : await db.from("catalog_rss_feeds").insert({ ...payload, created_by: context.userId });
+    if (result.error) throw new Error(result.error.message);
+    await audit(context, "catalog.rss.upsert", "catalog_rss_feed", data.id ?? "new", payload);
+    return { ok: true };
+  });
+
+export const adminDeleteRssFeed = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((raw: unknown) => {
+    const id = String((raw as { id?: string })?.id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Flux invalide");
+    return { id };
+  })
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const db = await getAdminDb(context);
+    // Seule la configuration du flux est retirée : les fiches déjà importées
+    // restent (et expirent d'elles-mêmes après 21 jours).
+    const { error } = await db.from("catalog_rss_feeds").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await audit(context, "catalog.rss.delete", "catalog_rss_feed", data.id);
+    return { ok: true };
+  });
+
+export const adminTriggerOpenSourcesSync = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase.functions.invoke("sync-travel-catalog", {
+      body: { mode: "open-sources", force: true, triggerSource: "admin" },
+    });
+    if (error) throw new Error(error.message);
+    if (data?.ok === false) throw new Error(data.error ?? "La synchronisation a échoué");
+    await audit(context, "catalog.open_sources.sync", "catalog_sync_run", data?.runId ?? "manual", {
+      imported: data?.imported,
+      errors: Array.isArray(data?.errors) ? data.errors.length : 0,
+    });
+    return data ?? { ok: true };
+  });
+
+export const adminConfigureOpenSourcesCron = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data: result, error } = await context.supabase.functions.invoke("sync-travel-catalog", {
+      body: { action: "configure-open-sources-cron" },
+    });
+    if (error) throw new Error(error.message);
+    if (result?.ok === false || result?.error)
+      throw new Error(result.error ?? "Configuration impossible");
+    await audit(context, "catalog.open_sources.cron", "catalog_sync", String(result?.jobId ?? "daily"), {
+      schedule: result?.schedule,
+    });
     return result ?? { ok: true };
   });

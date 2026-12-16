@@ -1,46 +1,14 @@
 import { catalogSyncSecret } from "../_shared/catalog-runtime.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-type CatalogKind = "activity" | "restaurant" | "hotel" | "deal";
-type Area = {
-  id: string;
-  city: string;
-  country: string;
-  country_code: string | null;
-  iata_code: string | null;
-  latitude: number;
-  longitude: number;
-  radius_m: number;
-};
-type CatalogRow = {
-  provider: string;
-  external_id: string;
-  kind: CatalogKind;
-  slug: string;
-  title: string;
-  description: string | null;
-  category: string | null;
-  city: string | null;
-  country: string | null;
-  country_code: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  image_url: string | null;
-  source_url: string;
-  booking_url: string | null;
-  price_amount: number | null;
-  currency: string | null;
-  price_text: string | null;
-  rating: number | null;
-  reviews_count: number;
-  opening_hours: string | null;
-  tags: Record<string, unknown>;
-  area_id: string | null;
-  fetched_at: string;
-  valid_until: string | null;
-  published: boolean;
-  admin_hidden: boolean;
-};
+import { type Area, type CatalogRow, catalogUserAgent } from "./connectors/shared.ts";
+import { fetchOsmArea as fetchOsmConnector } from "./connectors/osm.ts";
+import {
+  linkOpenSourceDuplicates,
+  loadSourceSettings,
+  runOpenSources,
+  saveSourceStatuses,
+} from "./open-sources.ts";
 
 function readDefaultKey(jsonName: string): string {
   try {
@@ -88,7 +56,6 @@ const YELP_API_BASE = (Deno.env.get("YELP_API_BASE_URL") ?? "https://api.yelp.co
   /\/+$/,
   "",
 );
-const APP_IDENTITY = "GlobeLink/9.0 (+https://github.com/wassimvare/globelink)";
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -276,129 +243,10 @@ async function authorizationMode(req: Request): Promise<AuthorizationMode | null
   return role ? "admin" : null;
 }
 
-function osmKind(tags: Record<string, string>): { kind: CatalogKind; category: string } | null {
-  const amenity = tags.amenity;
-  const tourism = tags.tourism;
-  const leisure = tags.leisure;
-  if (["restaurant", "cafe", "fast_food", "food_court"].includes(amenity))
-    return { kind: "restaurant", category: "restaurant" };
-  if (["hotel", "hostel", "guest_house", "motel", "resort", "apartment"].includes(tourism))
-    return { kind: "hotel", category: "hotel" };
-  if (tourism === "museum" || tourism === "gallery") return { kind: "activity", category: "musee" };
-  if (["attraction", "theme_park", "zoo", "aquarium", "viewpoint", "information"].includes(tourism))
-    return { kind: "activity", category: "activite" };
-  if (
-    [
-      "park",
-      "nature_reserve",
-      "water_park",
-      "sports_centre",
-      "bowling_alley",
-      "marina",
-      "horse_riding",
-    ].includes(leisure)
-  )
-    return { kind: "activity", category: "activite" };
-  if (["cinema", "theatre", "arts_centre", "events_venue"].includes(amenity))
-    return { kind: "activity", category: amenity === "events_venue" ? "event" : "activite" };
-  return null;
-}
-
-function osmDescription(tags: Record<string, string>, kind: CatalogKind): string | null {
-  const direct = clean(tags.description || tags["description:fr"] || tags.note, 700);
-  if (direct) return direct;
-  const parts: string[] = [];
-  if (kind === "restaurant" && tags.cuisine)
-    parts.push(`Cuisine : ${tags.cuisine.replace(/;/g, ", ")}`);
-  if (tags.operator) parts.push(`Exploitant : ${tags.operator}`);
-  if (tags.opening_hours) parts.push(`Horaires : ${tags.opening_hours}`);
-  if (tags.wheelchair) parts.push(`Accessibilité PMR : ${tags.wheelchair}`);
-  return parts.length ? parts.join(" · ").slice(0, 700) : null;
-}
-
-async function fetchOsmArea(area: Area): Promise<CatalogRow[]> {
-  const query = `[out:json][timeout:25];
-(
-  nwr(around:${area.radius_m},${area.latitude},${area.longitude})["amenity"~"^(restaurant|cafe|fast_food|food_court|cinema|theatre|arts_centre|events_venue)$"]["name"];
-  nwr(around:${area.radius_m},${area.latitude},${area.longitude})["tourism"~"^(hotel|hostel|guest_house|motel|resort|apartment|attraction|theme_park|zoo|aquarium|viewpoint|museum|gallery|information)$"]["name"];
-  nwr(around:${area.radius_m},${area.latitude},${area.longitude})["leisure"~"^(park|nature_reserve|water_park|sports_centre|bowling_alley|marina|horse_riding)$"]["name"];
-);
-out center 240;`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 29_000);
-  try {
-    const response = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "User-Agent": APP_IDENTITY,
-      },
-      body: new URLSearchParams({ data: query }),
-    });
-    if (!response.ok) throw new Error(`Overpass ${response.status}`);
-    const json = (await response.json()) as { elements?: Array<any> };
-    const now = new Date().toISOString();
-    return (json.elements ?? []).flatMap((element) => {
-      const tags = (element.tags ?? {}) as Record<string, string>;
-      const mapped = osmKind(tags);
-      const title = clean(tags.name || tags["name:fr"] || tags["name:en"], 180);
-      const latitude = numberOrNull(element.lat ?? element.center?.lat);
-      const longitude = numberOrNull(element.lon ?? element.center?.lon);
-      if (!mapped || !title || latitude === null || longitude === null) return [];
-      const externalId = `${element.type}/${element.id}`;
-      const sourceUrl = `https://www.openstreetmap.org/${element.type}/${element.id}`;
-      const website = safeHttps(tags.website || tags["contact:website"]);
-      const image =
-        safeHttps(tags.image) ||
-        (tags.wikimedia_commons?.startsWith("https://") ? safeHttps(tags.wikimedia_commons) : null);
-      return [
-        {
-          provider: "openstreetmap",
-          external_id: externalId,
-          kind: mapped.kind,
-          slug: `${slugify(title)}-osm-${element.type}-${element.id}`.slice(0, 210),
-          title,
-          description: osmDescription(tags, mapped.kind),
-          category: mapped.category,
-          city: area.city,
-          country: area.country,
-          country_code: area.country_code,
-          latitude,
-          longitude,
-          image_url: image,
-          source_url: sourceUrl,
-          booking_url: website,
-          price_amount: null,
-          currency: null,
-          price_text: tags.fee === "no" ? "Gratuit" : null,
-          rating: null,
-          reviews_count: 0,
-          opening_hours: clean(tags.opening_hours, 240) || null,
-          tags: {
-            amenity: tags.amenity ?? null,
-            tourism: tags.tourism ?? null,
-            leisure: tags.leisure ?? null,
-            cuisine: tags.cuisine ?? null,
-            phone: clean(tags.phone || tags["contact:phone"], 80) || null,
-            website,
-            image: safeHttps(tags.image),
-            wikimedia_commons: clean(tags.wikimedia_commons, 240) || null,
-            wikidata: clean(tags.wikidata, 40) || null,
-            wikipedia: clean(tags.wikipedia, 200) || null,
-            osm_license: "ODbL",
-          },
-          area_id: area.id,
-          fetched_at: now,
-          valid_until: null,
-          published: true,
-          admin_hidden: false,
-        } satisfies CatalogRow,
-      ];
-    });
-  } finally {
-    clearTimeout(timer);
-  }
+// OpenStreetMap : connecteur dans connectors/osm.ts (tags enrichis : horaires,
+// accessibilité, site web, cuisine, gratuité, patrimoine).
+function fetchOsmArea(area: Area): Promise<CatalogRow[]> {
+  return fetchOsmConnector((url, init) => fetch(url, init), area, catalogUserAgent(null));
 }
 
 async function amadeusToken(): Promise<{ token: string; base: string } | null> {
@@ -833,6 +681,101 @@ async function upsertRows(rows: CatalogRow[], blocked: Set<string>) {
   return { imported, skipped: rows.length - allowed.length };
 }
 
+// Passage « sources ouvertes » (cron 05:25, ou bouton admin) : Wikidata,
+// Wikivoyage, flux RSS. Journal dans catalog_sync_runs (run_kind = open-sources).
+async function handleOpenSources(body: Record<string, unknown>, authMode: AuthorizationMode) {
+  const { settings, schemaReady } = await loadSourceSettings(db);
+  if (!schemaReady)
+    return new Response(
+      JSON.stringify({ error: "Migration 20261217120000_zero_cost_open_sources non appliquée" }),
+      { status: 503, headers: JSON_HEADERS },
+    );
+  const force = body.force === true && authMode === "admin";
+  const triggerSource =
+    authMode === "admin" ? "admin" : clean(body.triggerSource || "cron", 40) || "cron";
+  if (!force) {
+    const { data: recent } = await db
+      .from("catalog_sync_runs")
+      .select("id,finished_at")
+      .eq("run_kind", "open-sources")
+      .eq("status", "success")
+      .gte("finished_at", new Date(Date.now() - 20 * 60 * 60_000).toISOString())
+      .limit(1)
+      .maybeSingle();
+    if (recent)
+      return new Response(
+        JSON.stringify({ ok: true, skipped: true, reason: "already-fresh", lastRun: recent.finished_at }),
+        { headers: JSON_HEADERS },
+      );
+  }
+  const { data: running } = await db
+    .from("catalog_sync_runs")
+    .select("id")
+    .eq("run_kind", "open-sources")
+    .eq("status", "running")
+    .gte("started_at", new Date(Date.now() - 20 * 60_000).toISOString())
+    .limit(1)
+    .maybeSingle();
+  if (running)
+    return new Response(JSON.stringify({ ok: true, skipped: true, reason: "already-running" }), {
+      headers: JSON_HEADERS,
+    });
+  const { data: run, error: runError } = await db
+    .from("catalog_sync_runs")
+    .insert({ status: "running", trigger_source: triggerSource, run_kind: "open-sources" })
+    .select("id")
+    .single();
+  if (runError || !run)
+    return new Response(JSON.stringify({ error: runError?.message || "Cannot create run" }), {
+      status: 500,
+      headers: JSON_HEADERS,
+    });
+  try {
+    const result = await runOpenSources(db, { settings });
+    const produced = result.imported + result.facts + result.guides + result.enriched;
+    const status = result.errors.length === 0 ? "success" : produced > 0 ? "partial" : "failed";
+    await saveSourceStatuses(db, result);
+    await db
+      .from("catalog_sync_runs")
+      .update({
+        finished_at: new Date().toISOString(),
+        status,
+        imported_count: result.imported,
+        updated_count: result.imported + result.enriched,
+        skipped_count: result.skipped,
+        errors: result.errors,
+        metadata: {
+          mode: "open-sources",
+          perSource: result.perSource,
+          facts: result.facts,
+          guides: result.guides,
+          enriched: result.enriched,
+          hiddenDuplicates: result.hiddenDuplicates,
+          feeds: result.feeds,
+        },
+      })
+      .eq("id", run.id);
+    return new Response(JSON.stringify({ ok: status !== "failed", runId: run.id, status, ...result }), {
+      status: status === "failed" ? 502 : 200,
+      headers: JSON_HEADERS,
+    });
+  } catch (error) {
+    const message = clean(error, 400) || "Erreur de synchronisation";
+    await db
+      .from("catalog_sync_runs")
+      .update({
+        finished_at: new Date().toISOString(),
+        status: "failed",
+        errors: [{ provider: "system", message }],
+      })
+      .eq("id", run.id);
+    return new Response(JSON.stringify({ ok: false, runId: run.id, error: message }), {
+      status: 500,
+      headers: JSON_HEADERS,
+    });
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: JSON_HEADERS });
   if (req.method !== "POST")
@@ -875,6 +818,27 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ ok: true, jobId, schedule }), { headers: JSON_HEADERS });
   }
 
+  if (body.action === "configure-open-sources-cron") {
+    if (authMode !== "admin")
+      return new Response(JSON.stringify({ error: "Admin required" }), {
+        status: 403,
+        headers: JSON_HEADERS,
+      });
+    const schedule = "25 5 * * *";
+    const { data: jobId, error } = await db.rpc("configure_catalog_open_sources_cron", {
+      p_schedule: schedule,
+    });
+    if (error)
+      return new Response(JSON.stringify({ error: error.message }), {
+        status: 500,
+        headers: JSON_HEADERS,
+      });
+    return new Response(JSON.stringify({ ok: true, jobId, schedule }), { headers: JSON_HEADERS });
+  }
+
+  if (body.mode === "open-sources") return await handleOpenSources(body, authMode);
+  const { settings: sourceSettings, schemaReady } = await loadSourceSettings(db);
+
   // Only a logged-in administrator can bypass the freshness window. The cron
   // secret can run the scheduled job but cannot be abused to force repeated API calls.
   const force = body.force === true && authMode === "admin";
@@ -883,11 +847,13 @@ Deno.serve(async (req) => {
 
   const recentSince = new Date(Date.now() - 20 * 60 * 60_000).toISOString();
   if (!force) {
-    const { data: recent } = await db
+    let recentQuery = db
       .from("catalog_sync_runs")
       .select("id,finished_at,status")
       .eq("status", "success")
-      .gte("finished_at", recentSince)
+      .gte("finished_at", recentSince);
+    if (schemaReady) recentQuery = recentQuery.eq("run_kind", "catalog");
+    const { data: recent } = await recentQuery
       .order("finished_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -904,13 +870,13 @@ Deno.serve(async (req) => {
   }
 
   const staleRunningSince = new Date(Date.now() - 20 * 60_000).toISOString();
-  const { data: running } = await db
+  let runningQuery = db
     .from("catalog_sync_runs")
     .select("id,started_at")
     .eq("status", "running")
-    .gte("started_at", staleRunningSince)
-    .limit(1)
-    .maybeSingle();
+    .gte("started_at", staleRunningSince);
+  if (schemaReady) runningQuery = runningQuery.eq("run_kind", "catalog");
+  const { data: running } = await runningQuery.limit(1).maybeSingle();
   if (running)
     return new Response(JSON.stringify({ ok: true, skipped: true, reason: "already-running" }), {
       headers: JSON_HEADERS,
@@ -918,7 +884,11 @@ Deno.serve(async (req) => {
 
   const { data: run, error: runError } = await db
     .from("catalog_sync_runs")
-    .insert({ status: "running", trigger_source: triggerSource })
+    .insert(
+      schemaReady
+        ? { status: "running", trigger_source: triggerSource, run_kind: "catalog" }
+        : { status: "running", trigger_source: triggerSource },
+    )
     .select("id")
     .single();
   if (runError || !run)
@@ -964,7 +934,9 @@ Deno.serve(async (req) => {
       longitude: Number(rawArea.longitude),
       radius_m: Number(rawArea.radius_m),
     }));
-    const osmAreas = allAreas.slice(0, 4);
+    const osmAreas = sourceSettings.openstreetmap.enabled
+      ? allAreas.slice(0, sourceSettings.openstreetmap.per_run_quota)
+      : [];
     areasCount = allAreas.length;
 
     // OpenStreetMap is refreshed in a rotating batch to remain respectful of the
@@ -977,6 +949,8 @@ Deno.serve(async (req) => {
         imported += result.imported;
         skipped += result.skipped;
         providers.openstreetmap = true;
+        // Fiches Wikivoyage/RSS qui doublent désormais un lieu OSM : masquées, pas supprimées.
+        if (schemaReady) await linkOpenSourceDuplicates(db, area);
       } catch (error) {
         errors.push({
           provider: "openstreetmap",

@@ -46,4 +46,23 @@ describe("catalogItemAttribution", () => {
     expect(attribution.sourceUrl).toBeNull();
     expect(attribution.license).toContain("à vérifier");
   });
+
+  it("relie les auteurs Wikivoyage à l'historique de la page", () => {
+    const attribution = catalogItemAttribution({
+      provider: "wikivoyage",
+      source_url: "https://fr.wikivoyage.org/wiki/Lisbonne#Voir",
+      tags: { wikivoyage_lang: "fr", wikivoyage_history_url: "https://fr.wikivoyage.org/wiki/Lisbonne?action=history" },
+    });
+    expect(attribution.authorUrl).toBe("https://fr.wikivoyage.org/wiki/Lisbonne?action=history");
+    expect(attribution.needsVerification).toBe(false);
+  });
+
+  it("marque les fiches RSS « à vérifier » avec la licence du flux", () => {
+    const attribution = catalogItemAttribution({
+      provider: "tourism-rss",
+      source_url: "https://tourisme.example.org/e/1",
+      tags: { feed_title: "Office de tourisme", feed_license: "Licence Ouverte 2.0", verification_status: "a_verifier" },
+    });
+    expect(attribution).toMatchObject({ license: "Licence Ouverte 2.0", needsVerification: true });
+  });
 });

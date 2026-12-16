@@ -8,6 +8,7 @@ import {
   type GlobeLinkSearchResult,
   type SearchRpcClient,
 } from "./catalog-search";
+import { parseCityGuide, type CityGuide } from "./city-guide";
 import { parseTravelQuery, type ParsedTravelQuery } from "./query-parser";
 
 export type SearchTurn = { role: "user" | "assistant"; content: string };
@@ -19,6 +20,8 @@ export type GlobeLinkSearchAnswer = {
   results: GlobeLinkSearchResult[];
   understood: string[];
   city: string | null;
+  /** Infos pratiques de la ville (Wikidata, Wikivoyage), si elles sont connues. */
+  cityGuide: CityGuide | null;
   upgradeRecommended: boolean;
   premiumReasons: PremiumIntentReason[];
 };
@@ -49,13 +52,15 @@ export function withConversationContext(parsed: ParsedTravelQuery, history: Sear
 export async function answerGlobeLinkSearch(
   client: SearchRpcClient,
   query: string,
-  options: { history?: SearchTurn[]; limit?: number; now?: Date } = {},
+  options: { history?: SearchTurn[]; limit?: number; now?: Date; withCityGuide?: boolean } = {},
 ): Promise<GlobeLinkSearchAnswer> {
   const parsed = withConversationContext(parseTravelQuery(query), options.history ?? []);
   const outcome = await runCatalogSearch(client, parsed, {
     limit: options.limit ?? 8,
     now: options.now,
   });
+  const cityGuide =
+    options.withCityGuide === false || !parsed.city ? null : await loadCityGuide(client, parsed.city);
   const premiumIntent = detectPremiumIntent(query);
   let answer = composeSearchAnswer(parsed, outcome);
   if (premiumIntent.recommended) answer = `${answer}\n\n${PLANNER_HINT}`;
@@ -64,9 +69,20 @@ export async function answerGlobeLinkSearch(
     results: outcome.hits.map((hit) => ({ ...hit, highlights: hitHighlights(hit) })),
     understood: parsed.understood,
     city: parsed.city,
+    cityGuide,
     upgradeRecommended: premiumIntent.recommended,
     premiumReasons: premiumIntent.reasons,
   };
+}
+
+/** Facultatif : sans la migration « sources ouvertes », la recherche continue sans guide. */
+async function loadCityGuide(client: SearchRpcClient, city: string) {
+  try {
+    const { data, error } = await client.rpc("get_area_guide", { p_city: city });
+    return error ? null : parseCityGuide(data, "fr");
+  } catch {
+    return null;
+  }
 }
 
 type Bucket = { count: number; resetAt: number };

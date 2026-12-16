@@ -37,7 +37,14 @@ export function SearchResultCards({ results }: { results: GlobeLinkSearchResult[
             </div>
             <div className="flex flex-1 flex-col gap-2 p-3">
               <div>
-                <h3 className="text-sm font-semibold leading-snug">{item.title}</h3>
+                <h3 className="text-sm font-semibold leading-snug">
+                  {item.title}
+                  {attribution.needsVerification && (
+                    <span className="ml-2 inline-block rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 align-middle text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                      À vérifier
+                    </span>
+                  )}
+                </h3>
                 {item.city && <p className="text-xs text-muted-foreground">{item.city}</p>}
               </div>
               {result.highlights.length > 0 && (
@@ -66,7 +73,18 @@ export function SearchResultCards({ results }: { results: GlobeLinkSearchResult[
                   <span className="font-semibold">{attribution.sourceLabel}</span>
                 )}
                 {" · "}
-                {attribution.author}
+                {attribution.authorUrl ? (
+                  <a
+                    href={attribution.authorUrl}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="hover:underline"
+                  >
+                    {attribution.author}
+                  </a>
+                ) : (
+                  attribution.author
+                )}
                 {" · "}
                 {attribution.licenseUrl ? (
                   <a

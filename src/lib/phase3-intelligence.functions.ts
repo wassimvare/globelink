@@ -12,7 +12,6 @@ import { planTrip, type PlannerPlace, type PlannerRequest } from "@/lib/planner/
 import { geocodeCityForServer } from "@/lib/place-geocoding.functions";
 import {
   calculatePhase3Compatibility,
-  weatherCodeLabel,
   type SmartMatchPreferences,
   type SmartMatchTraveler,
 } from "@/lib/phase3-intelligence";
@@ -133,65 +132,35 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs = 8_000): Promise<T
   }
 }
 
-async function fetchWeather(lat: number, lng: number): Promise<WeatherContext | null> {
+// Météo du jour : MET Norway à la demande (cache partagé), si l'administrateur
+// a accepté ses conditions. Sinon, la journée s'organise sans météo.
+async function fetchWeather(
+  lat: number,
+  lng: number,
+  country: string | null,
+): Promise<WeatherContext | null> {
   try {
-    const url = new URL("https://api.open-meteo.com/v1/forecast");
-    url.searchParams.set("latitude", String(lat));
-    url.searchParams.set("longitude", String(lng));
-    url.searchParams.set(
-      "current",
-      "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
+    const { dailyForecastFor } = await import("@/lib/weather/weather.server");
+    const lookup = await withTimeout(
+      dailyForecastFor({
+        latitude: lat,
+        longitude: lng,
+        day: new Date().toISOString().slice(0, 10),
+        country,
+      }),
     );
-    url.searchParams.set(
-      "daily",
-      "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-    );
-    url.searchParams.set("forecast_days", "2");
-    url.searchParams.set("timezone", "auto");
-
-    const response = await withTimeout(fetch(url, { headers: { Accept: "application/json" } }));
-    if (!response.ok) return null;
-    const payload = (await response.json()) as {
-      current?: {
-        temperature_2m?: number;
-        apparent_temperature?: number;
-        precipitation?: number;
-        weather_code?: number;
-        wind_speed_10m?: number;
-      };
-      daily?: {
-        temperature_2m_max?: number[];
-        temperature_2m_min?: number[];
-        precipitation_probability_max?: number[];
-      };
-    };
-    const code = Number.isFinite(payload.current?.weather_code)
-      ? Number(payload.current?.weather_code)
-      : null;
+    if (lookup.status !== "ok") return null;
+    const weather = lookup.weather;
     return {
-      temperatureC: Number.isFinite(payload.current?.temperature_2m)
-        ? Number(payload.current?.temperature_2m)
-        : null,
-      apparentTemperatureC: Number.isFinite(payload.current?.apparent_temperature)
-        ? Number(payload.current?.apparent_temperature)
-        : null,
-      precipitationMm: Number.isFinite(payload.current?.precipitation)
-        ? Number(payload.current?.precipitation)
-        : null,
-      precipitationProbability: Number.isFinite(payload.daily?.precipitation_probability_max?.[0])
-        ? Number(payload.daily?.precipitation_probability_max?.[0])
-        : null,
-      windKmh: Number.isFinite(payload.current?.wind_speed_10m)
-        ? Number(payload.current?.wind_speed_10m)
-        : null,
-      weatherCode: code,
-      label: weatherCodeLabel(code),
-      highC: Number.isFinite(payload.daily?.temperature_2m_max?.[0])
-        ? Number(payload.daily?.temperature_2m_max?.[0])
-        : null,
-      lowC: Number.isFinite(payload.daily?.temperature_2m_min?.[0])
-        ? Number(payload.daily?.temperature_2m_min?.[0])
-        : null,
+      temperatureC: weather.temperature,
+      apparentTemperatureC: null,
+      precipitationMm: weather.precipitationMm,
+      precipitationProbability: null,
+      windKmh: null,
+      weatherCode: null,
+      label: `${weather.label} (MET Norway, CC BY 4.0)`,
+      highC: weather.temperatureMax,
+      lowC: weather.temperatureMin,
     };
   } catch {
     return null;
@@ -308,7 +277,7 @@ async function loadGeoContext(
   try {
     const geocode = await geocodeCityForServer({ city: cityForGeocoding, country: location.country });
     const [weather, events] = await Promise.all([
-      fetchWeather(geocode.lat, geocode.lng),
+      fetchWeather(geocode.lat, geocode.lng, location.country),
       fetchTicketmasterEvents(geocode.lat, geocode.lng),
     ]);
     return { location, geocode, weather, events };
@@ -403,7 +372,7 @@ async function loadPhase3Context(context: AuthContext, input?: SmartDayInput) {
     ...geo,
     matches,
     providers: {
-      weather: geo.weather ? "open-meteo" : null,
+      weather: geo.weather ? "met-norway" : null,
       events: geo.events.length ? "ticketmaster" : null,
     },
   };

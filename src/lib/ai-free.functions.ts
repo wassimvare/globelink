@@ -65,6 +65,7 @@ export const askGlobeLinkFree = createServerFn({ method: "POST" })
       answer: result.answer,
       results: result.results,
       understood: result.understood,
+      cityGuide: result.cityGuide,
       engine: "globelink-search" as const,
       remaining: null,
       tier: "free" as const,

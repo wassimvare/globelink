@@ -5,6 +5,7 @@ import { authenticateSupabaseRequest } from "@/integrations/supabase/auth-middle
 import type { SearchRpcClient } from "@/lib/search/catalog-search";
 import { categoryLabel, formatDistance } from "@/lib/search/answer-composer";
 import { attributionLine } from "@/lib/search/source-attribution";
+import { cityGuideMarkdown } from "@/lib/search/city-guide";
 import {
   answerGlobeLinkSearch,
   type GlobeLinkSearchAnswer,
@@ -127,7 +128,9 @@ function searchAnswerMarkdown(result: GlobeLinkSearchAnswer) {
       : "";
     return `- **${hit.item.title.replace(/[[\]*_`]/g, "")}**${facts.length ? ` · ${facts.join(" · ")}` : ""}\n  Source : ${attributionLine(hit.attribution)}${link}`;
   });
-  return [result.answer, cards.join("\n")].filter(Boolean).join("\n\n");
+  return [result.answer, cards.join("\n"), cityGuideMarkdown(result.cityGuide)]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 export const Route = createFileRoute("/api/chat")({
