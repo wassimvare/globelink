@@ -37,8 +37,28 @@ def run(args, data=None):
     return result.stdout.strip()
 
 
+def image_repository(reference):
+    """« ghcr.io/supabase/postgres:15.8@sha256:… » -> « ghcr.io/supabase/postgres »."""
+    name = reference.split("@", 1)[0]
+    last = name.rsplit("/", 1)[-1]
+    if ":" in last:
+        name = name[: len(name) - len(last)] + last.split(":", 1)[0]
+    return name
+
+
+def image_matches(reference, image):
+    # Correspondance exacte du dépôt : « supabase/postgres » ne doit pas
+    # attraper « supabase/postgres-meta ».
+    repository = image_repository(reference)
+    return repository == image or repository.endswith("/" + image)
+
+
 def select_container(containers, image, explicit):
-    matches = [c for c in containers if (c["Name"].lstrip("/") == explicit if explicit else image in c["Config"]["Image"])]
+    matches = [
+        c
+        for c in containers
+        if (c["Name"].lstrip("/") == explicit if explicit else image_matches(c["Config"]["Image"], image))
+    ]
     if len(matches) != 1:
         names = ", ".join(c["Name"].lstrip("/") for c in matches) or "aucun"
         raise RuntimeError(f"Conteneur {image} non unique : {names}. Préciser --db-container ou --functions-container.")

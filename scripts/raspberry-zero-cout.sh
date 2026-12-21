@@ -49,11 +49,13 @@ echo "Version : $(git log --oneline -1)"
 
 etape "2/4 Recherche de la base de données"
 sudo -v || arret "mot de passe sudo refusé."
-BASE="$(sudo docker ps --format '{{.Names}} {{.Image}}' | awk '$2 ~ /supabase\/postgres/ {print $1; exit}')"
-if [ -z "$BASE" ]; then
-  BASE="$(sudo docker ps --format '{{.Names}}' | grep -E '(^|[-_])db([-_]|$)' | head -1 || true)"
-fi
-[ -n "$BASE" ] || arret "conteneur de la base Supabase introuvable (docker ps)."
+# Image exacte « supabase/postgres » (pas « supabase/postgres-meta »).
+BASES="$(sudo docker ps --format '{{.Names}} {{.Image}}' \
+  | awk '{ split($2, a, "@"); n = a[1]; sub(/:[^:\/]*$/, "", n); if (n ~ /(^|\/)supabase\/postgres$/) print $1 }')"
+NB_BASES="$(printf '%s\n' "$BASES" | grep -c . || true)"
+[ "$NB_BASES" -ge 1 ] || arret "conteneur de la base Supabase introuvable (docker ps)."
+[ "$NB_BASES" -eq 1 ] || arret "plusieurs bases Supabase trouvées : $(echo "$BASES" | tr '\n' ' ')"
+BASE="$BASES"
 echo "Base trouvée : $BASE"
 
 etape "3/4 Sauvegarde complète de la base"
@@ -67,7 +69,7 @@ sudo chown "$(id -u):$(id -g)" "$SAUVEGARDE"
 echo "Sauvegarde : $SAUVEGARDE ($(du -h "$SAUVEGARDE" | cut -f1))"
 
 etape "4/4 Vérification de l'installation (aucune modification)"
-sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --check-only \
+sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --db-container "$BASE" --check-only \
   || arret "la vérification a signalé un problème (voir ci-dessus)."
 
 if [ "$MODE" = "inspecter" ]; then
@@ -76,6 +78,6 @@ if [ "$MODE" = "inspecter" ]; then
 fi
 
 etape "Installation zéro coût"
-sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --zero-cost \
+sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --db-container "$BASE" --zero-cost \
   || arret "l'installation s'est arrêtée. La sauvegarde est dans $SAUVEGARDE."
 printf '\nINSTALLATION TERMINÉE.\nSauvegarde : %s\nRapport : %s\n' "$SAUVEGARDE" "$RAPPORT"
