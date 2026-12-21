@@ -16,6 +16,12 @@ import {
   SourceHttpError,
   validCoordinates,
 } from "./shared.ts";
+import {
+  BlockedAddressError,
+  type DnsResolver,
+  guardedFetcher,
+  readTextCapped,
+} from "./network-guard.ts";
 
 export const ROBOTS_AGENT_TOKEN = "globelinkcatalogbot";
 const MAX_ITEMS_PER_FEED = 30;
@@ -94,6 +100,9 @@ export function robotsAllows(rules: Array<{ allow: boolean; path: string }>, pat
 }
 
 /** robots.txt absent (404) : accès permis ; erreur serveur : on s'abstient. */
+const MAX_FEED_BYTES = 2_000_000;
+const MAX_ROBOTS_BYTES = 200_000;
+
 export async function feedAllowedByRobots(fetcher: Fetcher, feedUrl: string, userAgent: string) {
   const url = new URL(feedUrl);
   try {
@@ -102,8 +111,12 @@ export async function feedAllowedByRobots(fetcher: Fetcher, feedUrl: string, use
       accept: "text/plain",
       timeoutMs: 10_000,
     });
-    return robotsAllows(parseRobots(await response.text()), `${url.pathname}${url.search}`);
+    return robotsAllows(
+      parseRobots(await readTextCapped(response, MAX_ROBOTS_BYTES)),
+      `${url.pathname}${url.search}`,
+    );
   } catch (error) {
+    if (error instanceof BlockedAddressError) throw error;
     if (error instanceof SourceHttpError && error.status >= 400 && error.status < 500) return true;
     return false;
   }
@@ -237,16 +250,20 @@ export async function fetchFeed(
   area: Area | null,
   userAgent: string,
   now = new Date(),
+  options: { resolver?: DnsResolver | null } = {},
 ) {
   const url = safeHttps(feed.url);
   if (!url) throw new Error("flux non HTTPS refusé");
-  if (!(await feedAllowedByRobots(fetcher, url, userAgent)))
+  // Adresse saisie par un administrateur : jamais d'appel vers le réseau
+  // interne du Raspberry (base, Kong, Tailscale), même après redirection.
+  const guarded = guardedFetcher(fetcher, { resolver: options.resolver });
+  if (!(await feedAllowedByRobots(guarded, url, userAgent)))
     throw new Error("robots.txt interdit l'accès à ce flux");
-  const response = await politeFetch(fetcher, url, {
+  const response = await politeFetch(guarded, url, {
     userAgent,
     accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8",
     timeoutMs: 15_000,
   });
-  const text = (await response.text()).slice(0, 2_000_000);
+  const text = await readTextCapped(response, MAX_FEED_BYTES);
   return rssRows(parseFeed(text), feed, area, now);
 }

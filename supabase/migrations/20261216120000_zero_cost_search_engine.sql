@@ -8,8 +8,11 @@
 -- * aucune ligne existante n'est modifiée : uniquement des fonctions et des
 --   index d'expression (pas de colonne ajoutée, pas de réécriture de table) ;
 -- * réversible : voir supabase/rollback/20261216120000_zero_cost_search_engine.down.sql ;
--- * sécurité : la fonction de recherche est SECURITY INVOKER, la politique RLS
---   « public reads visible external catalog » reste donc appliquée.
+-- * sécurité : la fonction de recherche est SECURITY DEFINER (pour utiliser les
+--   index sous RLS) et applique elle-même, à l'identique, les conditions de la
+--   politique « public reads visible external catalog » (voir plus bas).
+-- * annulation : annuler d'abord 20261217120000_zero_cost_open_sources, dont la
+--   fonction get_area_guide utilise gl_norm.
 
 create schema if not exists extensions;
 create extension if not exists unaccent with schema extensions;
