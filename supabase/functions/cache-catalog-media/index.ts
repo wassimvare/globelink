@@ -1,4 +1,4 @@
-import { catalogSyncSecret, catalogMediaPublicUrl } from "../_shared/catalog-runtime.ts";
+import { catalogMediaPublicUrl, catalogSecretMatches, prepareCatalogRuntime } from "../_shared/catalog-runtime.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 type Json = Record<string, unknown>;
@@ -6,7 +6,6 @@ type Candidate = { id: string; external_id: string; title: string; tags: Json | 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const SYNC_SECRET = catalogSyncSecret;
 const USER_AGENT = "GlobeLink/12.0 (+https://github.com/wassimvare/globelink)";
 const BUCKET = "catalog-media";
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -190,7 +189,8 @@ async function processOne(candidate: Candidate) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "POST required" }), { status: 405, headers: HEADERS });
-  if (!SYNC_SECRET || req.headers.get("x-catalog-sync-secret") !== SYNC_SECRET) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: HEADERS });
+  await prepareCatalogRuntime(db);
+  if (!catalogSecretMatches(req.headers.get("x-catalog-sync-secret"))) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: HEADERS });
   let limit = 60;
   try { const body = record(await req.json()); limit = Math.min(150, Math.max(1, Math.trunc(Number(body.limit ?? 60)) || 60)); } catch { /* default */ }
   const { data, error } = await db.rpc("get_catalog_media_candidates", { p_limit: limit });

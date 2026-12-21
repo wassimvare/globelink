@@ -1,4 +1,8 @@
-import { catalogSyncSecret } from "../_shared/catalog-runtime.ts";
+import {
+  catalogSecretMatches,
+  getCatalogSyncSecret,
+  prepareCatalogRuntime,
+} from "../_shared/catalog-runtime.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { type Area, type CatalogRow, catalogUserAgent } from "./connectors/shared.ts";
@@ -28,7 +32,6 @@ const PUBLISHABLE_KEY =
   Deno.env.get("SUPABASE_ANON_KEY") ??
   Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
   readDefaultKey("SUPABASE_PUBLISHABLE_KEYS");
-const SYNC_SECRET = catalogSyncSecret;
 const AMADEUS_ID = Deno.env.get("AMADEUS_CLIENT_ID") ?? "";
 const AMADEUS_SECRET = Deno.env.get("AMADEUS_CLIENT_SECRET") ?? "";
 const AMADEUS_ENV = Deno.env.get("AMADEUS_ENV") === "production" ? "production" : "test";
@@ -226,7 +229,7 @@ type AuthorizationMode = "secret" | "admin";
 
 async function authorizationMode(req: Request): Promise<AuthorizationMode | null> {
   const suppliedSecret = req.headers.get("x-catalog-sync-secret") ?? "";
-  if (SYNC_SECRET && suppliedSecret && suppliedSecret === SYNC_SECRET) return "secret";
+  if (suppliedSecret && catalogSecretMatches(suppliedSecret)) return "secret";
 
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "").trim();
@@ -783,6 +786,7 @@ Deno.serve(async (req) => {
       status: 405,
       headers: JSON_HEADERS,
     });
+  await prepareCatalogRuntime(db);
   const authMode = await authorizationMode(req);
   if (!authMode)
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -797,7 +801,7 @@ Deno.serve(async (req) => {
     body = {};
   }
   if (body.action === "configure-cron") {
-    if (!SYNC_SECRET || !PUBLISHABLE_KEY) {
+    if (!getCatalogSyncSecret() || !PUBLISHABLE_KEY) {
       return new Response(
         JSON.stringify({ error: "CATALOG_SYNC_SECRET or publishable key is missing" }),
         { status: 500, headers: JSON_HEADERS },
@@ -807,7 +811,7 @@ Deno.serve(async (req) => {
     const { data: jobId, error } = await db.rpc("configure_catalog_daily_cron", {
       p_project_url: SUPABASE_URL,
       p_publishable_key: PUBLISHABLE_KEY,
-      p_sync_secret: SYNC_SECRET,
+      p_sync_secret: getCatalogSyncSecret(),
       p_schedule: schedule,
     });
     if (error)

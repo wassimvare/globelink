@@ -172,8 +172,12 @@ def main():
     migrations = ROOT / "supabase/migrations"
     statements = (migrations / "20260905081916_catalog_local_first_media_cache.sql").read_text()
     statements += "\n" + (migrations / "20260922164514_catalog_self_hosted_runtime.sql").read_text()
+    # Secret et adresse publique lisibles depuis le coffre : certaines versions
+    # d'Edge Runtime n'embarquent pas catalog-runtime.json avec les fonctions.
+    statements += "\n" + (migrations / "20261221120000_catalog_runtime_from_vault.sql").read_text()
     statements += "\nselect public.configure_catalog_daily_cron(" + ",".join(map(sql_literal, [internal, key, secret])) + ");"
     statements += "\nselect public.configure_catalog_media_daily_cron();"
+    statements += "\nselect public.set_catalog_public_url(" + sql_literal(args.public_url) + ");"
     if args.zero_cost:
         for name in ZERO_COST_MIGRATIONS:
             statements += "\n" + (migrations / name).read_text()
