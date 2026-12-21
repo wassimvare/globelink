@@ -133,12 +133,12 @@ grant select on public.catalog_area_facts, public.catalog_area_guides to anon, a
 drop policy if exists "admins read source settings" on public.catalog_source_settings;
 create policy "admins read source settings"
   on public.catalog_source_settings for select to authenticated
-  using (public.is_admin(auth.uid()));
+  using (private.is_admin(auth.uid()));
 
 drop policy if exists "admins read rss feeds" on public.catalog_rss_feeds;
 create policy "admins read rss feeds"
   on public.catalog_rss_feeds for select to authenticated
-  using (public.is_admin(auth.uid()));
+  using (private.is_admin(auth.uid()));
 
 -- Les admins modifient réglages et flux même sans clé service_role côté
 -- serveur (lancement local) ; les champs sensibles restent contrôlés par
@@ -149,14 +149,14 @@ grant insert, update, delete on public.catalog_rss_feeds to authenticated;
 drop policy if exists "admins update source settings" on public.catalog_source_settings;
 create policy "admins update source settings"
   on public.catalog_source_settings for update to authenticated
-  using (public.is_admin(auth.uid()))
-  with check (public.is_admin(auth.uid()));
+  using (private.is_admin(auth.uid()))
+  with check (private.is_admin(auth.uid()));
 
 drop policy if exists "admins manage rss feeds" on public.catalog_rss_feeds;
 create policy "admins manage rss feeds"
   on public.catalog_rss_feeds for all to authenticated
-  using (public.is_admin(auth.uid()))
-  with check (public.is_admin(auth.uid()));
+  using (private.is_admin(auth.uid()))
+  with check (private.is_admin(auth.uid()));
 
 drop policy if exists "public reads area facts" on public.catalog_area_facts;
 create policy "public reads area facts"
