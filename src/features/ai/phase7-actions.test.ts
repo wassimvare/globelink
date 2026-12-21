@@ -54,7 +54,7 @@ describe("Phase 7 — IA+ agit sur le carnet", () => {
     expect(days[0].notes).toContain("### Arrivée / Installation");
     expect(days[0].notes).toContain("### Dîner");
     expect(days[0].notes).toContain("Hôtel Centre");
-    expect(days[0].notes).toContain("estimation IA+ : env. 8–20 €/pers.");
+    expect(days[0].notes).toContain("estimation GlobeLink+ : env. 8–20 €/pers.");
     expect(days[0].notes).not.toContain("prix à confirmer");
     expect(days[1].notes).toContain("### Hôtel / Nuit");
     expect(days[1].notes).toContain("Hôtel Centre");

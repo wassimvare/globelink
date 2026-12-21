@@ -205,7 +205,7 @@ describe("planificateur côté serveur", () => {
         now: NOW,
       });
       expect(result.plan?.days).toHaveLength(3);
-      expect(result.answer).toContain("## Recommandation IA+");
+      expect(result.answer).toContain("## Recommandation GlobeLink+");
       expect(result.answer).toContain("sans IA générative");
       expect(result.answer).not.toContain("Visite 0-0"); // déjà au carnet
       expect(result.sources.length).toBeGreaterThan(0);

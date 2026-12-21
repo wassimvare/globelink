@@ -229,7 +229,7 @@ function FreeAiPage() {
                       <CityGuideCard guide={turn.cityGuide} />
                       {turn.upgradeRecommended && (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl border border-violet-400/20 bg-violet-500/[0.06] p-3 sm:flex-row sm:items-center sm:justify-between">
-                          <p className="text-xs text-muted-foreground">Cette demande va plus loin qu’une recherche : IA+ peut construire un programme jour par jour et l’appliquer à ton carnet.</p>
+                          <p className="text-xs text-muted-foreground">Cette demande va plus loin qu’une recherche : GlobeLink+ peut construire un programme jour par jour et l’appliquer à ton carnet.</p>
                           <Button asChild size="sm" variant="outline" className="shrink-0 rounded-xl border-violet-400/30">
                             <Link
                               to="/ai-pro"
@@ -238,7 +238,7 @@ function FreeAiPage() {
                                 mode: "research",
                               }}
                             >
-                              <Crown className="mr-2 h-3.5 w-3.5" /> Continuer avec IA+
+                              <Crown className="mr-2 h-3.5 w-3.5" /> Continuer avec GlobeLink+
                             </Link>
                           </Button>
                         </div>
@@ -295,7 +295,7 @@ function FreeAiPage() {
                 <Crown className="h-4 w-4" /> Besoin d’un programme complet ?
               </div>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                IA+ organise ton séjour jour par jour à partir du catalogue et l’applique à ton carnet.
+                GlobeLink+ organise ton séjour jour par jour à partir du catalogue et l’applique à ton carnet.
               </p>
             </div>
             <Button asChild variant="outline" size="sm" className="shrink-0 rounded-xl border-violet-400/30">
@@ -306,7 +306,7 @@ function FreeAiPage() {
                   mode: "research",
                 }}
               >
-                Découvrir IA+ <ArrowRight className="ml-2 h-4 w-4" />
+                Découvrir GlobeLink+ <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
           </section>

@@ -160,7 +160,7 @@ function DealPage() {
               freePrompt={deal.city ? `que faire à ${deal.city}` : deal.title}
               proPrompt={`Compare l’offre "${deal.title}" avec les meilleures alternatives actuelles pour mon voyage. Vérifie le rapport qualité-prix, les contraintes et donne un verdict clair.`}
               proMode="compare"
-              proLabel="Comparer cette offre avec IA+"
+              proLabel="Comparer cette offre avec GlobeLink+"
               className="mt-3"
             />
 

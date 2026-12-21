@@ -413,7 +413,7 @@ function DestinationDetail({ slug }: { slug: string }) {
                 proPrompt={`Recherche et organise un voyage à ${title}. Compare les meilleurs quartiers, hôtels, restaurants et activités adaptés à mes dates et à mon budget.`}
                 proMode="research"
                 freeLabel="Chercher avec GlobeLink"
-                proLabel="Préparer avec IA+"
+                proLabel="Préparer avec GlobeLink+"
                 dark
               />
               <Button
@@ -795,7 +795,7 @@ function CatalogRail({
                       freePrompt={item.city ? `restaurants à ${item.city}` : item.title}
                       proPrompt={`Compare ${item.title} avec les meilleurs hébergements proches pour mon voyage : prix indicatifs, quartier, transports, avantages, limites, alternatives et verdict.`}
                       proMode="compare"
-                      proLabel="Comparer avec IA+"
+                      proLabel="Comparer avec GlobeLink+"
                       showFree={false}
                       compact
                       className="[&>a]:w-full [&>button]:w-full"

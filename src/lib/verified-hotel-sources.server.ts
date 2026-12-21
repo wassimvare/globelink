@@ -379,7 +379,7 @@ export function parseBookingHotelSource(
     `Établissement Booking.com disponible du ${stay.checkin} au ${stay.checkout}`,
     `${stay.nights} nuit${stay.nights > 1 ? "s" : ""}`,
     `${stay.travelers} adulte${stay.travelers > 1 ? "s" : ""}`,
-    `${stay.rooms} chambre${stay.rooms > 1 ? "s" : ""}${stay.occupancyAssumed ? " (hypothèse IA+)" : " (demandée)"}`,
+    `${stay.rooms} chambre${stay.rooms > 1 ? "s" : ""}${stay.occupancyAssumed ? " (hypothèse GlobeLink+)" : " (demandée)"}`,
     hasLivePrice
       ? `tarif daté ${formatMoney(totalPrice, currency)} total du séjour, soit ${formatMoney(pricePerNight!, currency)} par nuit`
       : "prix non fourni par la réponse API",
@@ -593,7 +593,7 @@ async function fetchCatalogHotelSources(
           `Hôtel vérifié dans le catalogue GlobeLink pour ${[context.city, context.country].filter(Boolean).join(", ")}`,
           rating !== null ? `note ${rating.toFixed(1)}` : "",
           reviewsCount > 0 ? `${reviewsCount.toLocaleString("fr-FR")} avis` : "",
-          "le catalogue ne confirme pas un tarif pour ces dates : utiliser une estimation IA+ si nécessaire",
+          "le catalogue ne confirme pas un tarif pour ces dates : utiliser une estimation GlobeLink+ si nécessaire",
         ]
           .filter(Boolean)
           .join(" · "),

@@ -3,7 +3,7 @@
 // visites pour limiter les trajets, horaires d'ouverture connus respectés,
 // repas aux bonnes heures, budget indicatif et aucun doublon sur le séjour.
 //
-// La sortie reprend le format Markdown historique d'IA+ (« ### AAAA-MM-JJ ·
+// La sortie reprend le format Markdown historique d'GlobeLink+ (« ### AAAA-MM-JJ ·
 // titre », créneaux « ### Matin »…, tableau « ## Budget ») pour que l'aperçu
 // et « Appliquer au carnet » fonctionnent sans changement.
 

@@ -157,7 +157,7 @@ function ActivityPage() {
                   ? `Compare ${place.name} aux meilleures alternatives proches pour mon voyage : prix, emplacement, avantages, limites et verdict.`
                   : `Recherche et vérifie ${place.name} pour mon voyage : intérêt, horaires ou conditions à confirmer, prix indicatifs, alternatives proches et recommandation finale.`}
                 proMode={String(place.kind || place.category).toLowerCase().includes("hotel") ? "compare" : "research"}
-                proLabel={String(place.kind || place.category).toLowerCase().includes("hotel") ? "Comparer avec IA+" : "Vérifier avec IA+"}
+                proLabel={String(place.kind || place.category).toLowerCase().includes("hotel") ? "Comparer avec GlobeLink+" : "Vérifier avec GlobeLink+"}
                 className="mt-3"
               />
               {place.description ? (

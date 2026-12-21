@@ -152,6 +152,6 @@ export function composeSearchAnswer(parsed: ParsedTravelQuery, outcome: CatalogS
   return lines.join("\n\n");
 }
 
-/** Phrase ajoutée quand la demande relève du planificateur IA+. */
+/** Phrase ajoutée quand la demande relève du planificateur GlobeLink+. */
 export const PLANNER_HINT =
-  "Pour un programme jour par jour appliqué à ton carnet, utilise le planificateur GlobeLink IA+.";
+  "Pour un programme jour par jour appliqué à ton carnet, utilise le planificateur GlobeLink+.";

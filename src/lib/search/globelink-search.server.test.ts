@@ -29,7 +29,7 @@ describe("answerGlobeLinkSearch", () => {
       "programme complet jour par jour à Rome",
     );
     expect(result.upgradeRecommended).toBe(true);
-    expect(result.answer).toContain("planificateur GlobeLink IA+");
+    expect(result.answer).toContain("planificateur GlobeLink+");
   });
 });
 

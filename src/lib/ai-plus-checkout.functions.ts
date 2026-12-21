@@ -8,12 +8,12 @@ export const createAiPlusCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown): { plan: BillingPlan } => {
     const plan = (input as { plan?: unknown } | null)?.plan;
-    if (plan !== "monthly" && plan !== "annual") throw new Error("Formule IA+ invalide.");
+    if (plan !== "monthly" && plan !== "annual") throw new Error("Formule GlobeLink+ invalide.");
     return { plan };
   })
   .handler(async ({ data, context }) => {
     const secret = process.env.STRIPE_SECRET_KEY;
-    if (!secret) throw new Error("Le paiement IA+ n'est pas encore configuré.");
+    if (!secret) throw new Error("Le paiement GlobeLink+ n'est pas encore configuré.");
 
     const monthlyPriceId =
       process.env.STRIPE_AI_PLUS_MONTHLY_PRICE_ID || process.env.STRIPE_AI_PRO_PRICE_ID;
@@ -23,8 +23,8 @@ export const createAiPlusCheckout = createServerFn({ method: "POST" })
     if (!priceId) {
       throw new Error(
         data.plan === "annual"
-          ? "La formule annuelle IA+ doit encore être configurée dans Stripe."
-          : "La formule mensuelle IA+ doit encore être configurée dans Stripe.",
+          ? "La formule annuelle GlobeLink+ doit encore être configurée dans Stripe."
+          : "La formule mensuelle GlobeLink+ doit encore être configurée dans Stripe.",
       );
     }
 

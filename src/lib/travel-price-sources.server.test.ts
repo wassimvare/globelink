@@ -208,8 +208,8 @@ describe("IA+ — estimations de secours exploitables", () => {
   it("remplace les prix à confirmer dans le programme sans toucher au bloc de vérification", () => {
     const answer = `## Plan d'action\n### 2026-11-07 · Sousse\n### Dîner\n- Option A · Restaurant Le Lido · prix à confirmer\n### Hôtel / Nuit\n- Option A · Sousse Palace · prix à confirmer\n\n## À vérifier avant d'agir\n- Le tarif final reste un prix à confirmer auprès de l'hôtel.`;
     const enriched = enrichAiPlusPricePlaceholders(answer, sousse);
-    expect(enriched).toContain("Restaurant Le Lido · estimation IA+ : env. 8–20 €/pers.");
-    expect(enriched).toContain("Sousse Palace · estimation IA+ : env. 45–90 €/chambre/nuit");
+    expect(enriched).toContain("Restaurant Le Lido · estimation GlobeLink+ : env. 8–20 €/pers.");
+    expect(enriched).toContain("Sousse Palace · estimation GlobeLink+ : env. 45–90 €/chambre/nuit");
     expect(enriched).toContain("Le tarif final reste un prix à confirmer auprès de l'hôtel.");
   });
 

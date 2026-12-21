@@ -1747,7 +1747,7 @@ function PlaceSheet({
                 }
                 proMode={place.category === "hotel" ? "compare" : "research"}
                 freeLabel="Autour de ce lieu"
-                proLabel={place.category === "hotel" ? "Comparer avec IA+" : "Vérifier avec IA+"}
+                proLabel={place.category === "hotel" ? "Comparer avec GlobeLink+" : "Vérifier avec GlobeLink+"}
                 className="mt-3"
                 compact
               />

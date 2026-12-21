@@ -46,7 +46,7 @@ check(
   "Le passage vers IA+ est contextuel",
   freeServer.includes("upgradeRecommended") &&
     freeUi.includes("turn.upgradeRecommended") &&
-    freeUi.includes("Continuer avec IA+"),
+    freeUi.includes("Continuer avec GlobeLink+"),
 );
 check(
   "IA+ possède les capacités d'action produit",
@@ -104,23 +104,23 @@ check(
 );
 check(
   "Chaque journée du carnet peut être organisée avec IA+",
-  tripDayUi.includes("Organiser ma journée avec IA+") &&
+  tripDayUi.includes("Organiser ma journée avec GlobeLink+") &&
     tripDayUi.includes('proMode="plan"') &&
     tripDayUi.includes("tripId={tripId}"),
 );
 check(
   "Les sélections d’hôtels proposent la comparaison IA+",
-  destinationUi.includes("Comparer avec IA+") && countrySheet.includes("Comparer avec IA+"),
+  destinationUi.includes("Comparer avec GlobeLink+") && countrySheet.includes("Comparer avec GlobeLink+"),
 );
 check(
   "Explorer utilise une IA contextuelle au lieu d’un raccourci IA+ générique",
   mapUi.includes("AIContextActions") &&
-    mapUi.includes("Vérifier avec IA+") &&
+    mapUi.includes("Vérifier avec GlobeLink+") &&
     !mapUi.includes('<Link to="/ai-pro">'),
 );
 check(
   "L’accueil transmet le prochain voyage à IA+",
-  homeUi.includes("tripId={nextTrip.id}") && homeUi.includes("Optimiser avec IA+"),
+  homeUi.includes("tripId={nextTrip.id}") && homeUi.includes("Optimiser avec GlobeLink+"),
 );
 check(
   "Le passage du gratuit à IA+ conserve la demande",

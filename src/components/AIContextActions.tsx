@@ -27,7 +27,7 @@ export function AIContextActions({
   proMode = "research",
   tripId,
   freeLabel = "Chercher avec GlobeLink",
-  proLabel = "Approfondir avec IA+",
+  proLabel = "Approfondir avec GlobeLink+",
   className = "",
   compact = false,
   dark = false,

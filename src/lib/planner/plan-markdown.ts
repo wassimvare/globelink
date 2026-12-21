@@ -1,4 +1,4 @@
-// Rendu Markdown d'un programme à règles, au format relu par l'aperçu IA+ et
+// Rendu Markdown d'un programme à règles, au format relu par l'aperçu GlobeLink+ et
 // par « Appliquer au carnet » (splitAiPlusProgramByDay, parseAiPlusBudgetForecasts).
 
 import type {
@@ -35,15 +35,15 @@ function range(band: readonly [number, number]) {
 
 export function activityPrice(place: PlannerPlace, costs: CostBands, travelers: number) {
   if (place.free) return "accès libre ou gratuit selon la fiche (à vérifier)";
-  return `estimation IA+ : env. ${range(costs.activity)} €/pers. · env. ${costs.activity[1] * travelers} € total pour ${travelers} pers.`;
+  return `estimation GlobeLink+ : env. ${range(costs.activity)} €/pers. · env. ${costs.activity[1] * travelers} € total pour ${travelers} pers.`;
 }
 
 export function mealPrice(costs: CostBands, travelers: number) {
-  return `estimation IA+ : env. ${range(costs.meal)} €/pers. · env. ${costs.meal[1] * travelers} € total pour ${travelers} pers.`;
+  return `estimation GlobeLink+ : env. ${range(costs.meal)} €/pers. · env. ${costs.meal[1] * travelers} € total pour ${travelers} pers.`;
 }
 
 export function hotelPrice(costs: CostBands) {
-  return `estimation IA+ : env. ${range(costs.hotel)} €/chambre/nuit · env. ${costs.hotel[1] * costs.rooms} € total/nuit pour ${costs.rooms} chambre${costs.rooms > 1 ? "s" : ""}`;
+  return `estimation GlobeLink+ : env. ${range(costs.hotel)} €/chambre/nuit · env. ${costs.hotel[1] * costs.rooms} € total/nuit pour ${costs.rooms} chambre${costs.rooms > 1 ? "s" : ""}`;
 }
 
 const BUDGET_SYMBOL: Record<number, string> = { 1: "€", 2: "€€", 3: "€€€" };
@@ -177,7 +177,7 @@ export function renderTripPlan(
     options.intro ??
     `Programme de ${plan.days.length} jour${plan.days.length > 1 ? "s" : ""} à ${request.city} pour ${request.travelers} voyageur${request.travelers > 1 ? "s" : ""}, rythme ${paceLabel}. Il est construit par le planificateur à règles de GlobeLink (sans IA générative) à partir de ${plan.candidateCount} fiches du catalogue ouvert : lieux regroupés par secteur pour limiter les trajets, horaires publiés respectés quand ils sont connus, repas proches des visites, aucun lieu répété.`;
   const sections = [
-    `## Recommandation IA+\n${intro}`,
+    `## Recommandation GlobeLink+\n${intro}`,
     plan.days.map((day) => renderDay(day, request)).join("\n\n"),
   ];
   if (options.includeBudget !== false && !plan.budgetExceeded) sections.push(renderBudget(plan));

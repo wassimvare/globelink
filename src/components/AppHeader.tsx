@@ -266,7 +266,7 @@ export function AppHeader() {
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link to="/intelligence" preload="intent" className="rounded-xl">
-                    <Sparkles className="mr-2 h-4 w-4 text-violet-500" /> GlobeLink IA
+                    <Sparkles className="mr-2 h-4 w-4 text-violet-500" /> Recherche GlobeLink
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

@@ -21,11 +21,11 @@ import { AI_OFFERS } from "@/features/ai/ai-offers";
 export const Route = createFileRoute("/_authenticated/intelligence")({
   head: () => ({
     meta: [
-      { title: "GlobeLink — Recherche gratuite et IA+" },
+      { title: "GlobeLink — Recherche gratuite et GlobeLink+" },
       {
         name: "description",
         content:
-          "Choisis entre la Recherche GlobeLink gratuite et IA+ pour organiser ton voyage avec ton carnet.",
+          "Choisis entre la Recherche GlobeLink gratuite et GlobeLink+ pour organiser ton voyage avec ton carnet.",
       },
     ],
   }),
@@ -79,7 +79,7 @@ function IntelligencePage() {
               Choisis la version qui correspond à ton besoin.
             </p>
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Une recherche gratuite dans le catalogue de sources ouvertes pour t’inspirer, et IA+ pour comparer et organiser ton voyage jour par jour avec ton carnet (planificateur à règles, sans IA générative).
+              Une recherche gratuite dans le catalogue de sources ouvertes pour t’inspirer, et GlobeLink+ pour comparer et organiser ton voyage jour par jour avec ton carnet (planificateur à règles, sans IA générative).
             </p>
           </div>
 
@@ -164,7 +164,7 @@ function IntelligencePage() {
 
               <Button asChild className="relative mt-6 w-full rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-500 to-cyan-500 text-white shadow-lg shadow-violet-500/20 hover:opacity-95">
                 <Link to={AI_OFFERS.plus.route}>
-                  <Crown className="mr-2 h-4 w-4" /> {hasPlus ? "Ouvrir IA+" : "Découvrir IA+ — 7 jours gratuits"}
+                  <Crown className="mr-2 h-4 w-4" /> {hasPlus ? "Ouvrir GlobeLink+" : "Découvrir GlobeLink+ — 7 jours gratuits"}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>

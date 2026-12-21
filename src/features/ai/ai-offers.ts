@@ -8,8 +8,8 @@ export const AI_OFFERS = {
   },
   plus: {
     id: "plus",
-    label: "IA+",
-    productName: "GlobeLink IA+",
+    label: "GlobeLink+",
+    productName: "GlobeLink+",
     route: "/ai-pro" as const,
     role: "Recherche réelle, comparaison et carnet connecté",
   },

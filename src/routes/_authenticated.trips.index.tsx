@@ -143,7 +143,7 @@ function TripsPage() {
                 Tout ton voyage, au même endroit.
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Découvre des lieux, organise ton carnet avec GlobeLink IA, rencontre des voyageurs compatibles et retrouve tout pendant ton séjour.
+                Découvre des lieux, organise ton carnet avec la Recherche GlobeLink, rencontre des voyageurs compatibles et retrouve tout pendant ton séjour.
               </p>
             </div>
 
@@ -207,7 +207,7 @@ function TripsPage() {
                   Reprends exactement où tu en étais.
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Ton carnet est le point de référence du voyage. GlobeLink IA, Explorer et Travel Match viennent ensuite enrichir ce même projet.
+                  Ton carnet est le point de référence du voyage. la Recherche GlobeLink, Explorer et Travel Match viennent ensuite enrichir ce même projet.
                 </p>
 
                 <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -241,7 +241,7 @@ function TripsPage() {
             </div>
             <h2 className="mt-4 font-display text-2xl font-bold">Commence ton premier voyage</h2>
             <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-              Crée ton espace de voyage puis utilise Explorer, GlobeLink IA et Travel Match autour de ce même projet.
+              Crée ton espace de voyage puis utilise Explorer, la Recherche GlobeLink et Travel Match autour de ce même projet.
             </p>
             <Button onClick={() => setOpen(true)} className="mt-5 rounded-2xl">
               <Plus className="mr-2 h-4 w-4" /> Créer mon voyage
@@ -266,7 +266,7 @@ function TripsPage() {
               number="2"
               icon={Sparkles}
               title="Organiser"
-              description="Utilise GlobeLink IA pour transformer tes idées en plan concret."
+              description="Utilise la Recherche GlobeLink pour transformer tes idées en plan concret."
               to="/intelligence"
             />
             <JourneyCard

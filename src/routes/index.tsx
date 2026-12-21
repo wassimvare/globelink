@@ -773,7 +773,7 @@ function FeedPage() {
                         proMode="plan"
                         tripId={nextTrip.id}
                         freeLabel="Lieux à découvrir"
-                        proLabel="Optimiser avec IA+"
+                        proLabel="Optimiser avec GlobeLink+"
                         compact
                         className="basis-full"
                       />

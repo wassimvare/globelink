@@ -1,4 +1,4 @@
-// Réponses IA+ construites sans IA : planificateur à règles pour les
+// Réponses GlobeLink+ construites sans IA : planificateur à règles pour les
 // programmes, moteur de recherche pour les recherches et comparaisons, fiche
 // de vérification renvoyant vers les sources officielles pour « avant de partir ».
 
@@ -135,7 +135,7 @@ export async function buildRuleBasedPlan(
   if (!city) {
     return {
       answer:
-        "## Recommandation IA+\nIndique une destination (par exemple « 3 jours à Lisbonne ») ou ouvre IA+ depuis un voyage de ton carnet qui a une ville : le planificateur s'appuie sur les lieux du catalogue de cette ville.",
+        "## Recommandation GlobeLink+\nIndique une destination (par exemple « 3 jours à Lisbonne ») ou ouvre GlobeLink+ depuis un voyage de ton carnet qui a une ville : le planificateur s'appuie sur les lieux du catalogue de cette ville.",
       sources: [],
       plan: null,
     };
@@ -194,7 +194,7 @@ export async function buildRuleBasedResearch(
     now: input.now,
     withCityGuide: false,
   });
-  const lines = [`## Recommandation IA+\n${result.answer}`];
+  const lines = [`## Recommandation GlobeLink+\n${result.answer}`];
   if (result.results.length) {
     lines.push(input.compare ? "## Comparaison" : "## Alternatives");
     result.results.forEach((hit, index) => {

@@ -325,7 +325,7 @@ function TripDetail() {
                   </div>
                   <div className="mt-3 rounded-xl border border-border/70 bg-background/45 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-muted-foreground">Prévisions IA+ enregistrées (non dépensées)</span>
+                      <span className="text-muted-foreground">Prévisions GlobeLink+ enregistrées (non dépensées)</span>
                       <span className="font-semibold tabular-nums">{forecastTotal.toFixed(2)} €</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -339,14 +339,14 @@ function TripDetail() {
                       </span>
                     </div>
                     <p className="mt-2 leading-relaxed text-muted-foreground">
-                      Une réorganisation IA+ sans nouvelle prévision validée modifie le programme,
+                      Une réorganisation GlobeLink+ sans nouvelle prévision validée modifie le programme,
                       mais ne change pas les montants du budget.
                     </p>
                   </div>
                 </>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-muted-foreground">Prévision IA+ du voyage</span>
+                  <span className="text-muted-foreground">Prévision GlobeLink+ du voyage</span>
                   <span className="rounded-full bg-primary/10 px-2.5 py-1 font-semibold tabular-nums text-primary">
                     {forecastTotal.toFixed(2)} € prévu · ajoute un budget pour suivre l’écart
                   </span>
@@ -373,10 +373,10 @@ function TripDetail() {
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <div className="flex items-center gap-2 text-sm font-bold text-violet-500">
-                  <Sparkles className="h-4 w-4" /> GlobeLink IA dans ce voyage
+                  <Sparkles className="h-4 w-4" /> Recherche GlobeLink et GlobeLink+ dans ce voyage
                 </div>
                 <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                  Demande un conseil rapide gratuitement, ou laisse IA+ lire ce carnet précis pour réorganiser tes journées, ton budget et tes étapes.
+                  Demande un conseil rapide gratuitement, ou laisse GlobeLink+ lire ce carnet précis pour réorganiser tes journées, ton budget et tes étapes.
                 </p>
               </div>
               <AIContextActions
@@ -386,7 +386,7 @@ function TripDetail() {
                 proMode="plan"
                 tripId={id}
                 freeLabel="Lieux à découvrir"
-                proLabel="Organiser ce voyage avec IA+"
+                proLabel="Organiser ce voyage avec GlobeLink+"
                 compact
               />
             </div>

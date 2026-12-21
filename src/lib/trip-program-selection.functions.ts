@@ -172,7 +172,7 @@ export const setTripProgramSelection = createServerFn({ method: "POST" })
     }
 
     const program = await loadProgram(db, trip.id, context.userId, data.day);
-    if (!program.length) throw new Error("Le programme IA+ de cette journée est introuvable.");
+    if (!program.length) throw new Error("Le programme GlobeLink+ de cette journée est introuvable.");
     const title = `${JOURNAL_SELECTION_TITLE_PREFIX}${data.sectionKey}`;
 
     const { error: deleteError } = await db
@@ -194,7 +194,7 @@ export const setTripProgramSelection = createServerFn({ method: "POST" })
       const selected = options.find(
         (option) => option.label.toLowerCase() === data.optionLabel.toLowerCase(),
       );
-      if (!selected) throw new Error("Cette option n'existe plus dans le programme IA+.");
+      if (!selected) throw new Error("Cette option n'existe plus dans le programme GlobeLink+.");
       selection = buildProgramBudgetSelection({
         sectionKey: data.sectionKey,
         optionLabel: selected.label,

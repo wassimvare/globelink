@@ -226,7 +226,7 @@ async function loadConnectedTrip(
     const sameDayForecast = forecastExpenses
       .filter((expense: any) => expense.spent_on === day.day_date)
       .reduce((sum: number, expense: any) => sum + Number(expense.amount || 0), 0);
-    return `- ${day.day_date}${day.headline ? ` — ${cleanText(day.headline, 120)}` : ""}${currentProgram ? ` | programme actuel: ${currentProgram}` : ""}${sameDayEntries ? ` | ajouts utilisateur: ${sameDayEntries}` : ""}${sameDayExpenses ? ` | dépenses réelles: ${sameDayExpenses.toFixed(0)} €` : ""}${sameDayForecast ? ` | prévision IA+: ${sameDayForecast.toFixed(0)} €` : ""}${day.notes ? ` | notes: ${cleanText(day.notes, 180)}` : ""}`;
+    return `- ${day.day_date}${day.headline ? ` — ${cleanText(day.headline, 120)}` : ""}${currentProgram ? ` | programme actuel: ${currentProgram}` : ""}${sameDayEntries ? ` | ajouts utilisateur: ${sameDayEntries}` : ""}${sameDayExpenses ? ` | dépenses réelles: ${sameDayExpenses.toFixed(0)} €` : ""}${sameDayForecast ? ` | prévision GlobeLink+: ${sameDayForecast.toFixed(0)} €` : ""}${day.notes ? ` | notes: ${cleanText(day.notes, 180)}` : ""}`;
   });
 
   const undatedEntries = userEntries
@@ -315,7 +315,7 @@ export const askGlobeLinkPro = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    // IA+ zéro coût : planificateur à règles et moteur de recherche PostgreSQL.
+    // GlobeLink+ zéro coût : planificateur à règles et moteur de recherche PostgreSQL.
     // Aucun modèle d'IA, aucune recherche web payante, aucune clé externe.
     const db = supabase as any;
     const now = new Date();
@@ -323,7 +323,7 @@ export const askGlobeLinkPro = createServerFn({ method: "POST" })
 
     const entitlement = await readEntitlement(db, userId, now);
     if (entitlement.access === "disabled")
-      throw new Error("L'accès à IA+ est désactivé pour ce compte.");
+      throw new Error("L'accès à GlobeLink+ est désactivé pour ce compte.");
     if (!entitlement.entitled) throw new Error("AI_PRO_SUBSCRIPTION_REQUIRED");
 
     const configuredLimit = Number(entitlement.profile?.ai_daily_limit);
@@ -426,7 +426,7 @@ export const saveAiPlusRecommendation = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const data = input as { tripId?: unknown; title?: unknown; content?: unknown; scopeDay?: unknown };
     const tripId = cleanText(data.tripId, 80);
-    const title = cleanText(data.title || "Recommandation IA+", 120);
+    const title = cleanText(data.title || "Recommandation GlobeLink+", 120);
     const content = String(data.content ?? "")
       .trim()
       .slice(0, MAX_SAVED_CONTENT_LENGTH);
@@ -488,7 +488,7 @@ export const saveAiPlusRecommendation = createServerFn({ method: "POST" })
     );
     if (budgetForecasts.length && saveBudgetGuard.exceeded) {
       throw new Error(
-        `Prévision IA+ bloquée : ${saveBudgetGuard.spent.toFixed(2)} € sont déjà dépensés et ${saveBudgetGuard.forecast.toFixed(2)} € de prévision dépasseraient le budget total de ${saveBudgetGuard.budget?.toFixed(2) ?? "0.00"} €.`,
+        `Prévision GlobeLink+ bloquée : ${saveBudgetGuard.spent.toFixed(2)} € sont déjà dépensés et ${saveBudgetGuard.forecast.toFixed(2)} € de prévision dépasseraient le budget total de ${saveBudgetGuard.budget?.toFixed(2) ?? "0.00"} €.`,
       );
     }
 
@@ -628,7 +628,7 @@ export const saveAiPlusRecommendation = createServerFn({ method: "POST" })
           .delete()
           .eq("user_id", context.userId)
           .in("id", oldProgramIds);
-        if (error) throw new Error("Impossible de remplacer l'ancien programme IA+.");
+        if (error) throw new Error("Impossible de remplacer l'ancien programme GlobeLink+.");
       }
 
       const dayRows = itineraryDays.map((item) => ({
@@ -660,7 +660,7 @@ export const saveAiPlusRecommendation = createServerFn({ method: "POST" })
         };
       });
       const { error: insertProgramError } = await db.from("trip_entries").insert(programRows);
-      if (insertProgramError) throw new Error("Impossible d'enregistrer le nouveau programme IA+.");
+      if (insertProgramError) throw new Error("Impossible d'enregistrer le nouveau programme GlobeLink+.");
     }
 
     const forecastCleanupDates = Array.from(forecastDateSet);
@@ -673,7 +673,7 @@ export const saveAiPlusRecommendation = createServerFn({ method: "POST" })
         .eq("category", "Prévision IA+")
         .in("spent_on", forecastCleanupDates);
       if (deleteForecastError)
-        throw new Error("Impossible de remplacer les anciennes prévisions IA+.");
+        throw new Error("Impossible de remplacer les anciennes prévisions GlobeLink+.");
     }
 
     let appliedForecastTotal = 0;
@@ -702,7 +702,7 @@ export const saveAiPlusRecommendation = createServerFn({ method: "POST" })
     });
     if (forecastRows.length) {
       const { error: insertForecastError } = await db.from("trip_expenses").insert(forecastRows);
-      if (insertForecastError) throw new Error("Impossible d'appliquer le budget IA+ au carnet.");
+      if (insertForecastError) throw new Error("Impossible d'appliquer le budget GlobeLink+ au carnet.");
     }
 
     return {
@@ -722,7 +722,7 @@ export const createAiProCheckout = createServerFn({ method: "POST" })
     const secret = process.env.STRIPE_SECRET_KEY;
     const priceId =
       process.env.STRIPE_AI_PRO_PRICE_ID || process.env.STRIPE_AI_PLUS_MONTHLY_PRICE_ID;
-    if (!secret || !priceId) throw new Error("Le paiement IA+ n'est pas encore configuré.");
+    if (!secret || !priceId) throw new Error("Le paiement GlobeLink+ n'est pas encore configuré.");
 
     const claims = context.claims as Record<string, unknown>;
     const email = typeof claims.email === "string" ? claims.email : undefined;

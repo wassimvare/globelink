@@ -104,7 +104,7 @@ export const generateTripPlan = createServerFn({ method: "POST" })
     }
     const note =
       data.days > days
-        ? `\n\n_Le plan gratuit couvre les ${days} premiers jours ; IA+ organise le séjour complet._`
+        ? `\n\n_Le plan gratuit couvre les ${days} premiers jours ; GlobeLink+ organise le séjour complet._`
         : "";
     return { plan: `${result.answer}${note}`.slice(0, 20_000), remaining: null };
   });

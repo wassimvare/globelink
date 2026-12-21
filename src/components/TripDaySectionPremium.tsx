@@ -207,7 +207,7 @@ function isAiProgramNote(entry: any) {
   const notes = String(entry?.notes ?? "");
   return (
     /^IA\+\s*·/i.test(title) ||
-    /##\s*Recommandation IA\+/i.test(notes) ||
+    /##\s*Recommandation (?:IA|GlobeLink)\+/i.test(notes) ||
     /###\s*(?:20\d{2}-\d{2}-\d{2}|(?:Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche)\b)/i.test(notes) ||
     /\*\*(?:Matin|Après-midi|Apres-midi|Soir)/i.test(notes)
   );
@@ -381,7 +381,7 @@ function parseForecastBreakdown(
   if (storedItems.length > 0) {
     return {
       items: storedItems,
-      note: "Budget IA+ synchronisé avec les choix enregistrés dans ce programme.",
+      note: "Budget GlobeLink+ synchronisé avec les choix enregistrés dans ce programme.",
     };
   }
   const raw = String(notes ?? "").replace(/\r/g, "");
@@ -415,7 +415,7 @@ function parseForecastBreakdown(
   if (explicitItems.length > 0 && Math.abs(explicitSum - safeTotal) < 0.011) {
     return {
       items: explicitItems,
-      note: "Ventilation détaillée fournie directement par IA+ pour cette journée.",
+      note: "Ventilation détaillée fournie directement par GlobeLink+ pour cette journée.",
     };
   }
 
@@ -457,14 +457,14 @@ function parseForecastBreakdown(
       });
       return {
         items,
-        note: "Répartition estimée à partir de l’allocation IA+ enregistrée pour ce voyage.",
+        note: "Répartition estimée à partir de l’allocation GlobeLink+ enregistrée pour ce voyage.",
       };
     }
   }
 
   return {
     items: [{ label: "Budget non ventilé", amount: safeTotal }],
-    note: "IA+ n’a pas encore détaillé ce total par poste de dépense.",
+    note: "GlobeLink+ n’a pas encore détaillé ce total par poste de dépense.",
   };
 }
 
@@ -510,7 +510,7 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
       qc.invalidateQueries({ queryKey: ["trip-expenses", tripId] }),
       qc.invalidateQueries({ queryKey: ["trip", tripId] }),
     ]);
-    toast.success("Programme et budget IA+ mis à jour");
+    toast.success("Programme et budget GlobeLink+ mis à jour");
   };
 
   const clearProgramSelection = async (sectionKey: DayProgramSectionKey) => {
@@ -522,7 +522,7 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
       qc.invalidateQueries({ queryKey: ["trip-expenses", tripId] }),
       qc.invalidateQueries({ queryKey: ["trip", tripId] }),
     ]);
-    toast.success("Choix retiré et budget IA+ recalculé");
+    toast.success("Choix retiré et budget GlobeLink+ recalculé");
   };
 
   const noteCount = entries.filter((entry) => entry.kind === "note" && !isInternalJournalEntry(entry)).length + (meta?.notes ? 1 : 0);
@@ -647,7 +647,7 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
 
             <div className="mt-4 rounded-2xl border border-violet-400/20 bg-gradient-to-r from-violet-500/[0.06] to-cyan-500/[0.05] p-3">
               <div className="mb-2 text-xs font-semibold text-violet-500">
-                Recherche GlobeLink et IA+ · cette journée
+                Recherche GlobeLink et GlobeLink+ · cette journée
               </div>
               <AIContextActions
                 destination={dayCity || undefined}
@@ -656,7 +656,7 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
                 proMode="plan"
                 tripId={tripId}
                 freeLabel="Lieux à découvrir"
-                proLabel="Organiser ma journée avec IA+"
+                proLabel="Organiser ma journée avec GlobeLink+"
                 compact
               />
             </div>
@@ -793,7 +793,7 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
             </span>
             {dayForecast > 0 && (
               <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                {dayForecast.toFixed(2)} € prévu IA+
+                {dayForecast.toFixed(2)} € prévu GlobeLink+
               </span>
             )}
           </span>
@@ -907,14 +907,14 @@ function ForecastExpenseRow({
           <button
             type="button"
             className="flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-primary/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:px-3"
-            aria-label={`Voir le détail des dépenses prévues IA+ de ${Number(expense.amount).toFixed(2)} euros`}
+            aria-label={`Voir le détail des dépenses prévues GlobeLink+ de ${Number(expense.amount).toFixed(2)} euros`}
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
               <Icon className="h-4.5 w-4.5" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium sm:text-base">{title}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Prévision IA+ · Voir les dépenses</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Prévision GlobeLink+ · Voir les dépenses</p>
             </div>
             <span className="tabular-nums text-base font-bold text-primary">
               {Number(expense.amount).toFixed(2)} €
@@ -924,7 +924,7 @@ function ForecastExpenseRow({
         </DialogTrigger>
         <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Détail des dépenses prévues IA+</DialogTitle>
+            <DialogTitle>Détail des dépenses prévues GlobeLink+</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
@@ -991,7 +991,7 @@ function ForecastExpenseRow({
               <p className="text-xs leading-relaxed text-muted-foreground">{breakdown.note}</p>
             )}
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Ces montants sont des prévisions IA+ et ne sont pas comptés comme des dépenses réelles tant que tu ne les ajoutes pas toi-même au carnet.
+              Ces montants sont des prévisions GlobeLink+ et ne sont pas comptés comme des dépenses réelles tant que tu ne les ajoutes pas toi-même au carnet.
             </p>
           </div>
         </DialogContent>

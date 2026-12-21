@@ -72,23 +72,23 @@ type ThreadTurn = {
 };
 
 const PREMIUM_FEATURES = [
-  "Catalogue de sources ouvertes (OpenStreetMap, Wikivoyage, Wikidata) cité",
-  "Carnet GlobeLink connecté automatiquement",
-  "Voyage complet et réorganisation intelligente",
-  "Comparaisons détaillées avec verdict",
-  "Budget analysé selon tes vraies dépenses",
-  "Fiche Avant de partir : formalités, santé et sécurité",
-  "250 demandes IA+ par jour par défaut",
+  "Programme jour par jour, appliqué au carnet en un clic",
+  "Visites regroupées par quartier pour limiter les trajets",
+  "Budget calculé avec tes vraies dépenses",
+  "Options comparées sur des critères clairs : prix indicatif, distance, horaires",
+  "Lieux issus d’OpenStreetMap, Wikivoyage et Wikidata, avec leurs sources",
+  "Fiche « Avant de partir » : les formalités à vérifier, avec les liens officiels",
+  "250 demandes GlobeLink+ par jour",
 ];
 
 const COMPARISON = [
   ["Conseils voyage", "Essentiels", "Approfondis et contextualisés"],
-  ["Itinéraire", "Plan de départ", "Voyage complet et réorganisable"],
+  ["Itinéraire", "Plan de départ", "Programme jour par jour, réorganisable"],
   ["Sources citées", "Oui, fiches du catalogue", "Oui, dans chaque programme"],
-  ["Carnet GlobeLink", "Non connecté", "Lu automatiquement par IA+"],
-  ["Comparaisons", "Simples", "Tableaux, alternatives et verdict"],
+  ["Carnet GlobeLink", "Non connecté", "Lu automatiquement par GlobeLink+"],
+  ["Comparaisons", "Simples", "Critères clairs et alternatives"],
   ["Budget", "Enveloppe indicative", "Budget restant + dépenses du carnet"],
-  ["Quota", "Recherche GlobeLink (limite anti-abus)", "250 demandes IA+ / jour par défaut"],
+  ["Quota", "Recherche GlobeLink (limite anti-abus)", "250 demandes GlobeLink+ / jour par défaut"],
 ] as const;
 
 const QUICK_PROMPTS = [
@@ -101,11 +101,11 @@ const QUICK_PROMPTS = [
 export const Route = createFileRoute("/ai-pro")({
   head: () => ({
     meta: [
-      { title: "GlobeLink IA+ — Agent de voyage premium" },
+      { title: "GlobeLink+ — Planificateur de voyage premium" },
       {
         name: "description",
         content:
-          "GlobeLink IA+ recherche, compare et organise ton voyage en utilisant ton carnet GlobeLink.",
+          "GlobeLink+ organise ton voyage jour par jour à partir de ton carnet et d’un catalogue de lieux dont chaque source est citée.",
       },
       { name: "robots", content: "noindex, nofollow" },
     ],
@@ -117,13 +117,13 @@ export const Route = createFileRoute("/ai-pro")({
 function friendlyAiError(error: Error) {
   const message = error.message || "";
   if (message.includes("AI_PRO_SUBSCRIPTION_REQUIRED"))
-    return "Un abonnement IA+ actif est nécessaire.";
-  if (message.includes("AI_DAILY_LIMIT")) return "Ta limite IA+ du jour est atteinte.";
+    return "Un abonnement GlobeLink+ actif est nécessaire.";
+  if (message.includes("AI_DAILY_LIMIT")) return "Ta limite GlobeLink+ du jour est atteinte.";
   if (/429|resource_exhausted|rate.?limit/i.test(message))
-    return "IA+ est temporairement très sollicitée. Une nouvelle tentative a déjà été faite automatiquement ; réessaie dans quelques instants.";
+    return "GlobeLink+ est momentanément indisponible, réessaie dans un instant.";
   if (/gemini api|délai|timeout|abort|fetch failed|network/i.test(message))
-    return "L’analyse prend plus de temps que prévu. IA+ a déjà réessayé automatiquement ; réessaie dans un instant.";
-  return message || "IA+ n'a pas pu répondre.";
+    return "GlobeLink+ est momentanément indisponible, réessaie dans un instant.";
+  return message || "GlobeLink+ n'a pas pu répondre.";
 }
 
 function AiPlusPage() {
@@ -217,7 +217,7 @@ function AiPlusPage() {
       return saveFn({
         data: {
           tripId: tripQuery.data.id,
-          title: turn.mode === "safety" ? DEPARTURE_REPORT_TITLE : "Conseil enregistré depuis IA+",
+          title: turn.mode === "safety" ? DEPARTURE_REPORT_TITLE : "Conseil enregistré depuis GlobeLink+",
           content: turn.content,
           scopeDay: turn.scopeDay ?? undefined,
         },
@@ -255,7 +255,7 @@ function AiPlusPage() {
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-violet-500">Voyage connecté</p>
               <p className="mt-1 truncate text-sm font-semibold">
-                IA+ travaille sur {tripQuery.data?.title ?? "ce carnet précis"}.
+                GlobeLink+ travaille sur {tripQuery.data?.title ?? "ce carnet précis"}.
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Le contexte du voyage reste sélectionné pendant cette session.
@@ -273,7 +273,7 @@ function AiPlusPage() {
           <div className="surface-card grid min-h-[360px] place-items-center rounded-[2rem]">
             <div className="text-center text-sm text-muted-foreground">
               <Loader2 className="mx-auto mb-3 h-7 w-7 animate-spin text-primary" />
-              Connexion de ton espace IA+…
+              Connexion de ton espace GlobeLink+…
             </div>
           </div>
         ) : hasAccess ? (
@@ -327,7 +327,7 @@ function UpgradeScreen({
         <div className="relative">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2 text-sm font-bold">
-              <Sparkles className="h-4 w-4 text-primary" /> GlobeLink IA+
+              <Sparkles className="h-4 w-4 text-primary" /> GlobeLink+
             </div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/15 px-3 py-1.5 text-xs font-bold text-violet-400 shadow-[0_0_28px_-10px_rgba(139,92,246,.9)]">
               <Crown className="h-3.5 w-3.5" /> Premium
@@ -339,22 +339,22 @@ function UpgradeScreen({
               Passe d’une simple recherche à un vrai planificateur de voyage.
             </h1>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              IA+ ne se contente pas de donner des idées : son planificateur à règles (sans IA générative) utilise ton carnet et le catalogue GlobeLink, regroupe les visites par quartier, compare les options et adapte le programme à ton budget réel.
+              GlobeLink+ part de ton carnet et du catalogue GlobeLink, regroupe les visites par quartier, tient compte des horaires connus et répartit ton budget. Pas d’IA générative : chaque lieu proposé cite sa source.
             </p>
           </div>
 
           <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Benefit icon={Globe2} title="Sources ouvertes" text="Chaque lieu cite sa source et sa licence ; prix et horaires restent à vérifier." />
             <Benefit icon={Database} title="Carnet connecté" text="Ton voyage, tes journées et tes dépenses servent de contexte." />
-            <Benefit icon={Hotel} title="Comparaisons" text="Options, avantages, limites et verdict clair." />
-            <Benefit icon={Zap} title="Beaucoup plus d'usage" text="250 demandes IA+ par jour par défaut." />
+            <Benefit icon={Hotel} title="Comparaisons" text="Options comparées sur le prix indicatif, la distance et les horaires." />
+            <Benefit icon={Zap} title="Beaucoup plus d'usage" text="250 demandes GlobeLink+ par jour par défaut." />
           </div>
 
           <div className="mt-7 overflow-hidden rounded-[1.75rem] border border-border/70 bg-background/55">
             <div className="grid grid-cols-[1.2fr_.8fr_1fr] border-b border-border/70 bg-secondary/30 px-4 py-3 text-xs font-bold uppercase tracking-wider sm:px-5">
               <span>Fonction</span>
               <span className="text-center">Gratuit</span>
-              <span className="text-center text-violet-400">IA+</span>
+              <span className="text-center text-violet-400">GlobeLink+</span>
             </div>
             {COMPARISON.map(([feature, free, plus]) => (
               <div key={feature} className="grid grid-cols-[1.2fr_.8fr_1fr] items-center border-b border-border/50 px-4 py-3 text-xs last:border-0 sm:px-5 sm:text-sm">
@@ -371,7 +371,7 @@ function UpgradeScreen({
                 <Crown className="h-8 w-8" />
               </div>
               <h2 className="mt-4 text-lg font-bold text-violet-400 sm:text-xl">
-                Toute la puissance de GlobeLink IA+
+                Toute la puissance de GlobeLink+
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Le niveau conçu pour préparer et ajuster un vrai voyage, pas seulement trouver des idées.
@@ -437,14 +437,14 @@ function UpgradeScreen({
                   </>
                 ) : (
                   <>
-                    <Sparkles className="mr-2 h-4 w-4" /> Passer à IA+ — 7 jours gratuits
+                    <Sparkles className="mr-2 h-4 w-4" /> Passer à GlobeLink+ — 7 jours gratuits
                   </>
                 )}
               </Button>
             ) : (
               <Button asChild size="lg" className="mt-5 h-13 w-full rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white">
                 <Link to="/auth">
-                  <LockKeyhole className="mr-2 h-4 w-4" /> Se connecter pour essayer IA+
+                  <LockKeyhole className="mr-2 h-4 w-4" /> Se connecter pour essayer GlobeLink+
                 </Link>
               </Button>
             )}
@@ -514,13 +514,13 @@ function PremiumWorkspace({
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 text-sm font-bold text-primary">
-              <Sparkles className="h-4 w-4" /> IA+ en action
+              <Sparkles className="h-4 w-4" /> GlobeLink+ en action
             </div>
             <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
-              Ton voyage devient le contexte de l’IA.
+              Ton voyage devient le point de départ du programme.
             </h1>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              IA+ lit ton dernier voyage enregistré, tient compte de tes journées et de tes dépenses, puis combine ce contexte avec ses recherches pour te donner une réponse plus utile qu’un simple conseil générique.
+              GlobeLink+ lit ton dernier voyage enregistré, tient compte de tes journées et de tes dépenses, puis cherche dans le catalogue les lieux qui s’y intègrent.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-xs font-bold text-violet-400">
@@ -531,7 +531,7 @@ function PremiumWorkspace({
         <div className="relative mt-5 grid gap-2 sm:grid-cols-3">
           <StatusPill icon={Database} title="Carnet connecté" text={trip?.id ? "Voyage chargé automatiquement" : "Ajoute un voyage pour l'activer"} />
           <StatusPill icon={Globe2} title="Sources" text="Catalogue GlobeLink (OSM, Wikivoyage, Wikidata)" />
-          <StatusPill icon={Zap} title="Quota IA+" text={latestAssistant?.remaining != null ? `${latestAssistant.remaining} demandes restantes aujourd'hui` : "250 demandes / jour par défaut"} />
+          <StatusPill icon={Zap} title="Quota GlobeLink+" text={latestAssistant?.remaining != null ? `${latestAssistant.remaining} demandes restantes aujourd'hui` : "250 demandes / jour par défaut"} />
         </div>
       </header>
 
@@ -540,7 +540,7 @@ function PremiumWorkspace({
           <div className="rounded-[1.75rem] border border-border/70 bg-card p-4 shadow-soft sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Contexte utilisé par IA+</div>
+                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Contexte utilisé par GlobeLink+</div>
                 <h2 className="mt-1 font-display text-2xl font-bold">
                   {trip?.title || trip?.country || "Aucun voyage enregistré"}
                 </h2>
@@ -550,7 +550,7 @@ function PremiumWorkspace({
                     days ? `${days} jour${days > 1 ? "s" : ""}` : null,
                     trip?.budget ? `Budget total : ${Number(trip.budget).toLocaleString("fr-FR")} €` : null,
                     trip ? `${trip.travelers ?? 1} voyageur${(trip.travelers ?? 1) > 1 ? "s" : ""}` : null,
-                  ].filter(Boolean).join(" • ") || "Ajoute un voyage à ton carnet pour que IA+ personnalise réellement ses décisions."}
+                  ].filter(Boolean).join(" • ") || "Ajoute un voyage à ton carnet pour que GlobeLink+ personnalise réellement le programme."}
                 </p>
               </div>
               <Button asChild variant="outline" size="sm" className="rounded-xl">
@@ -570,7 +570,6 @@ function PremiumWorkspace({
               <Sparkles className="h-4 w-4 text-primary" />
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              <ActionCard icon={Database} title="Auditer mon voyage" text="Analyse le carnet et trouve les points faibles." onClick={() => { setMode("research"); fillPrompt("Analyse tout mon voyage enregistré et donne-moi les 5 améliorations les plus importantes, avec leur impact concret."); }} />
               <ActionCard icon={Hotel} title="Comparer avec sources" text="Hôtels, quartiers ou options selon mes critères." onClick={() => { setMode("compare"); fillPrompt("Compare les meilleures options d’hébergement pour mon voyage à partir du catalogue GlobeLink, puis recommande celle qui correspond le mieux à mon budget et à mon itinéraire."); }} />
               <ActionCard icon={Wand2} title="Réorganiser le séjour" text="Réduit les trajets et améliore le rythme." onClick={() => { setMode("plan"); fillPrompt("Réorganise mon voyage enregistré pour réduire les trajets inutiles, garder un bon rythme et respecter mon budget. Explique précisément ce que tu changerais dans le carnet."); }} />
               <ActionCard icon={ShieldCheck} title="Avant de partir" text="Passeport, visa, santé, sécurité et choses à éviter." onClick={() => { setMode("safety"); fillPrompt(DEPARTURE_PREPARATION_PROMPT); }} />
@@ -581,7 +580,7 @@ function PremiumWorkspace({
             <div className="rounded-[1.75rem] border border-border/70 bg-card p-4 shadow-soft sm:p-5">
               <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
                 <div>
-                  <div className="font-display text-xl font-bold">Conversation IA+</div>
+                  <div className="font-display text-xl font-bold">Tes demandes GlobeLink+</div>
                   <p className="mt-0.5 text-xs text-muted-foreground">Les réponses premium utilisent ton carnet et le catalogue de sources ouvertes.</p>
                 </div>
                 <Button type="button" variant="ghost" size="sm" onClick={reset} className="rounded-xl">
@@ -598,20 +597,20 @@ function PremiumWorkspace({
                     <article key={turn.id} className="rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/[0.08] to-background/60 p-4 sm:p-5">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-xs font-bold text-violet-400">
-                          <Sparkles className="h-3.5 w-3.5" /> Conseil IA+
+                          <Sparkles className="h-3.5 w-3.5" /> Conseil GlobeLink+
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           {turn.liveSearch ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-500"><Globe2 className="h-3 w-3" /> Sources citées</span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-1"><Compass className="h-3 w-3" /> Planificateur IA+</span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-1"><Compass className="h-3 w-3" /> Planificateur GlobeLink+</span>
                           )}
                         </div>
                       </div>
                       <AIReadableAnswer content={turn.content} />
                       {turn.applicationPreview?.actionable && turn.applicationPreview.budgetDayCount === 0 && (
                         <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-xs leading-relaxed text-foreground/85">
-                          <strong>Budget du carnet inchangé.</strong> IA+ propose ici un programme sans nouvelle prévision de dépenses. En l’appliquant, les montants déjà enregistrés seront conservés.
+                          <strong>Budget du carnet inchangé.</strong> GlobeLink+ propose ici un programme sans nouvelle prévision de dépenses. En l’appliquant, les montants déjà enregistrés seront conservés.
                         </div>
                       )}
 
@@ -637,7 +636,7 @@ function PremiumWorkspace({
 
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
                         <span className="text-[10px] text-muted-foreground">
-                          {turn.remaining != null ? `${turn.remaining} demandes IA+ restantes aujourd'hui` : "Réponse premium"}
+                          {turn.remaining != null ? `${turn.remaining} demandes GlobeLink+ restantes aujourd'hui` : "Réponse premium"}
                         </span>
                         {trip?.id && (
                           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -666,7 +665,7 @@ function PremiumWorkspace({
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <div className="rounded-[1.75rem] border border-violet-400/25 bg-gradient-to-br from-violet-500/[0.10] to-card p-4 shadow-soft sm:p-5" aria-busy={pending}>
             <div className="flex items-center gap-2 font-semibold text-violet-400">
-              <Sparkles className="h-4 w-4" /> Demande à IA+
+              <Sparkles className="h-4 w-4" /> Demande à GlobeLink+
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {MODES.map((item) => {
@@ -695,7 +694,7 @@ function PremiumWorkspace({
               }}
             />
             <Button type="button" onClick={send} disabled={query.trim().length < 4 || pending} className="mt-3 w-full rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white">
-              {pending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> IA+ analyse le voyage…</> : <><Send className="mr-2 h-4 w-4" /> Lancer l’analyse IA+</>}
+              {pending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> GlobeLink+ prépare le programme…</> : <><Send className="mr-2 h-4 w-4" /> Lancer GlobeLink+</>}
             </Button>
             {pending && (
               <div className="mt-2 flex items-start gap-2 rounded-xl border border-violet-400/20 bg-violet-500/[0.08] px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
@@ -714,7 +713,7 @@ function PremiumWorkspace({
 
           <div className="rounded-[1.75rem] border border-border/70 bg-card p-4 shadow-soft sm:p-5">
             <div className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Ce que IA+ fait différemment
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Ce que GlobeLink+ fait différemment
             </div>
             <ul className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
               <li>• utilise automatiquement le dernier voyage de ton carnet ;</li>

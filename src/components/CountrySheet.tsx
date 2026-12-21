@@ -710,7 +710,7 @@ function PlaceGroup({
                   freePrompt={it.city ? `que faire à ${it.city}` : it.name}
                   proPrompt={`Compare ${it.name} aux meilleurs hébergements proches pour mon voyage : prix indicatifs, emplacement, transports, avantages, limites, alternatives et verdict.`}
                   proMode="compare"
-                  proLabel="Comparer avec IA+"
+                  proLabel="Comparer avec GlobeLink+"
                   showFree={false}
                   compact
                   className="[&>a]:w-full [&>button]:w-full"

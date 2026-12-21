@@ -34,7 +34,7 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
     headers.set("apikey", supabaseKey);
 
     // A stalled Supabase request must never keep a serverFn (and therefore an
-    // IA+ button) spinning until Vercel's 300 s hard timeout. Keep the caller's
+    // GlobeLink+ button) spinning until Vercel's 300 s hard timeout. Keep the caller's
     // abort signal while enforcing a short server-side deadline as a safety net.
     const controller = new AbortController();
     const upstreamSignal =

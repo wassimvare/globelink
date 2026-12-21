@@ -28,7 +28,7 @@ export function TripDeparturePreparation({ tripId, destination, notes }: Props) 
           </div>
           <h2 className="mt-2 font-display text-2xl font-bold">Avant de partir</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            L'essentiel à vérifier pour {destination || "ton prochain voyage"}. IA+ peut préparer une fiche
+            L'essentiel à vérifier pour {destination || "ton prochain voyage"}. GlobeLink+ peut préparer une fiche
             adaptée à la destination et aux dates, avec les documents nécessaires, les précautions et les sources disponibles.
           </p>
         </div>
@@ -38,7 +38,7 @@ export function TripDeparturePreparation({ tripId, destination, notes }: Props) 
           proPrompt={DEPARTURE_PREPARATION_PROMPT}
           proMode="safety"
           tripId={tripId}
-          proLabel={report ? "Actualiser avec IA+" : "Préparer avec IA+"}
+          proLabel={report ? "Actualiser avec GlobeLink+" : "Préparer avec GlobeLink+"}
           compact
         />
       </div>
@@ -64,7 +64,7 @@ export function TripDeparturePreparation({ tripId, destination, notes }: Props) 
       {report ? (
         <details className="mt-4 rounded-2xl border border-violet-400/25 bg-violet-500/[0.05] p-4">
           <summary className="cursor-pointer text-sm font-semibold text-primary">
-            Voir ma fiche IA+ enregistrée
+            Voir ma fiche GlobeLink+ enregistrée
           </summary>
           <div className="mt-4 border-t border-border/60 pt-3">
             <AIReadableAnswer content={report} />
@@ -72,7 +72,7 @@ export function TripDeparturePreparation({ tripId, destination, notes }: Props) 
         </details>
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">
-          Aucune fiche IA+ enregistrée pour le moment. Tu pourras enregistrer la réponse directement dans ce carnet.
+          Aucune fiche GlobeLink+ enregistrée pour le moment. Tu pourras enregistrer la réponse directement dans ce carnet.
         </p>
       )}
     </section>
