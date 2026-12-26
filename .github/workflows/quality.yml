@@ -58,10 +58,21 @@ jobs:
       - name: Build GlobeLink
         run: npm run build
 
+      # vitest and vite regenerate src/routeTree.gen.ts from src/routes/.
+      # A stale committed copy breaks `tsc --noEmit` on a fresh checkout.
+      - name: Check committed route tree is up to date
+        run: |
+          if ! git diff --exit-code --stat -- src/routeTree.gen.ts; then
+            echo "::error file=src/routeTree.gen.ts::src/routeTree.gen.ts est obsolète. Lancez npm test (ou npm run dev) puis commitez le fichier régénéré."
+            exit 1
+          fi
+
   e2e:
     name: Browser E2E
     needs: build
-    runs-on: ubuntu-latest
+    # Playwright 1.55 does not support Ubuntu 26.04 (now ubuntu-latest).
+    # Move to ubuntu-latest only together with a Playwright upgrade (>= 1.61).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -75,9 +86,6 @@ jobs:
 
       - name: Install app dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
-
-      - name: Install Playwright test runner
-        run: npm install --no-save --ignore-scripts --no-audit --no-fund @playwright/test@1.55.0
 
       - name: Install mobile browsers
         run: npx playwright install --with-deps chromium webkit
