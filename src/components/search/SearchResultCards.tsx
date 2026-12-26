@@ -1,9 +1,10 @@
 import { ExternalLink, MapPin } from "lucide-react";
 import { CatalogImage } from "@/components/CatalogImage";
+import { CatalogSourceNote, eventDatesLabel } from "@/components/CatalogSourceNote";
 import type { GlobeLinkSearchResult } from "@/lib/search/catalog-search";
 
 // Fiches de la Recherche GlobeLink : chaque carte affiche sa source, son
-// auteur et sa licence, avec un lien vers la page d'origine.
+// auteur et sa licence, le crédit de sa photo, avec un lien vers la page d'origine.
 
 function osmLocationUrl(latitude: number | null, longitude: number | null) {
   if (latitude === null || longitude === null) return null;
@@ -52,53 +53,21 @@ export function SearchResultCards({ results }: { results: GlobeLinkSearchResult[
                   {result.highlights.join(" · ")}
                 </p>
               )}
+              {eventDatesLabel(item.tags) && (
+                <p className="text-xs font-medium">
+                  Dates annoncées (à vérifier) : {eventDatesLabel(item.tags)}
+                </p>
+              )}
               {item.opening_hours && (
                 <p className="text-xs text-muted-foreground">
                   Horaires publiés (à vérifier) :{" "}
                   <span className="font-mono">{item.opening_hours}</span>
                 </p>
               )}
-              <p className="mt-auto text-[11px] leading-relaxed text-muted-foreground">
-                Source :{" "}
-                {attribution.sourceUrl ? (
-                  <a
-                    href={attribution.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    {attribution.sourceLabel}
-                  </a>
-                ) : (
-                  <span className="font-semibold">{attribution.sourceLabel}</span>
-                )}
-                {" · "}
-                {attribution.authorUrl ? (
-                  <a
-                    href={attribution.authorUrl}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="hover:underline"
-                  >
-                    {attribution.author}
-                  </a>
-                ) : (
-                  attribution.author
-                )}
-                {" · "}
-                {attribution.licenseUrl ? (
-                  <a
-                    href={attribution.licenseUrl}
-                    target="_blank"
-                    rel="noopener noreferrer license"
-                    className="hover:underline"
-                  >
-                    {attribution.license}
-                  </a>
-                ) : (
-                  attribution.license
-                )}
-              </p>
+              <CatalogSourceNote
+                attribution={attribution}
+                className="mt-auto text-[11px] leading-relaxed text-muted-foreground"
+              />
               <div className="flex flex-wrap gap-3 text-xs">
                 {attribution.sourceUrl && (
                   <a

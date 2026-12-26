@@ -293,16 +293,17 @@ const EXCLUDED_TYPES =
   /^(Accommodation|Hotel|HotelTrade|Camping|CampingAndCaravanning|RentalAccommodation|CollectiveAccommodation|FoodEstablishment|Restaurant|BarOrPub|FastFoodRestaurant|TastingProvider|Store|ServiceProvider|LocalTouristOffice|TouristInformationCenter|Transport|Product)$/i;
 
 /**
- * Classement vers le schéma du catalogue. Les tags tourism/historic/leisure
- * ne servent qu'au classement par thème du moteur de recherche (culture,
- * nature, loisirs) ; la source reste indiquée par provider = datatourisme.
+ * Classement vers le schéma du catalogue, avec les catégories déjà connues
+ * de l'Explorer (musee, attraction, park, event, activite). Les tags
+ * tourism/historic/leisure ne servent qu'au classement par thème du moteur de
+ * recherche (culture, nature, loisirs) ; la source reste provider = datatourisme.
  */
 export function classify(types: string[], endpoint: DatatourismeEndpoint) {
   const has = (pattern: RegExp) => types.some((type) => pattern.test(type));
   if (endpoint === "entertainmentAndEvent" || has(/^(EntertainmentAndEvent|Event|.*Event)$/))
     return { category: "event", tags: { event: "yes" } };
   if (endpoint === "tour" || has(/^Tour$|Itinerary|Walking|Cycling/))
-    return { category: "circuit", tags: { route: "hiking" } };
+    return { category: "activite", tags: { route: "hiking" } };
   if (has(/Museum|Interpretation|Exhibition/))
     return { category: "musee", tags: { tourism: "museum" } };
   if (
@@ -310,12 +311,12 @@ export function classify(types: string[], endpoint: DatatourismeEndpoint) {
       /Cultural|Religious|Church|Cathedral|Castle|Remarkable|Monument|Archaeolog|Heritage(?!.*Natural)/,
     )
   )
-    return { category: "patrimoine", tags: { historic: "yes" } };
+    return { category: "attraction", tags: { historic: "yes" } };
   if (has(/Natural|Park|Garden|Beach|Lake|River|Forest|Cave|Viewpoint|Mountain/))
-    return { category: "nature", tags: { leisure: "park" } };
+    return { category: "park", tags: { leisure: "park" } };
   if (has(/Sport|Leisure|ThemePark|Zoo|Aquarium|Amusement|Activity/))
-    return { category: "loisirs", tags: { leisure: "sports_centre" } };
-  return { category: "visite", tags: { tourism: "attraction" } };
+    return { category: "attraction", tags: { leisure: "sports_centre" } };
+  return { category: "attraction", tags: { tourism: "attraction" } };
 }
 
 export function isImportable(poi: DatatourismePoi, endpoint: DatatourismeEndpoint, now: Date) {

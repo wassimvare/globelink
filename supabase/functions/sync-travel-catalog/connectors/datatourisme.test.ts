@@ -60,7 +60,7 @@ describe("normalisation DATAtourisme", () => {
       provider: "datatourisme",
       kind: "activity",
       title: "Visite guidée des traboules",
-      category: "patrimoine",
+      category: "attraction",
       city: "Lyon",
       image_url: null,
       source_url: "https://data.datatourisme.fr/13/11111111-aaaa-4bbb-8ccc-000000000001",

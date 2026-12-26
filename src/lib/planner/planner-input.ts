@@ -3,7 +3,9 @@
 
 import { normalizeQueryText, parseTravelQuery } from "@/lib/search/query-parser";
 import type { SearchCatalogItem } from "@/lib/search/catalog-search";
-import type { PlannerPace, PlannerPlace, PlannerTheme } from "./trip-planner";
+import type { CatalogAttribution } from "@/lib/search/source-attribution";
+import { cachedCatalogImage } from "@/lib/catalog-storage";
+import type { PlannerPace, PlannerPhoto, PlannerPlace, PlannerTheme } from "./trip-planner";
 
 export type PlannerPreferences = {
   pace: PlannerPace;
@@ -100,7 +102,12 @@ export function toPlannerPlace(hit: {
   item: SearchCatalogItem;
   budgetLevel: 1 | 2 | 3 | null;
   score: number;
-  attribution: { sourceLabel: string; sourceUrl: string | null; license: string };
+  attribution: {
+    sourceLabel: string;
+    sourceUrl: string | null;
+    license: string;
+    image?: CatalogAttribution["image"];
+  };
 }): PlannerPlace | null {
   const { item } = hit;
   if (item.kind === "deal") return null;
@@ -124,5 +131,23 @@ export function toPlannerPlace(hit: {
     sourceLabel: hit.attribution.sourceLabel,
     sourceUrl: hit.attribution.sourceUrl,
     license: hit.attribution.license,
+    photo: plannerPhoto(item, hit.attribution.image ?? null),
+  };
+}
+
+/** Photo stockée et créditée uniquement ; sinon rien (illustration de catégorie). */
+function plannerPhoto(
+  item: SearchCatalogItem,
+  image: CatalogAttribution["image"] | null,
+): PlannerPhoto | null {
+  const url = cachedCatalogImage(item);
+  if (!url || !image) return null;
+  return {
+    url,
+    source: image.source,
+    author: image.author,
+    license: image.license,
+    licenseUrl: image.licenseUrl,
+    sourceUrl: image.sourceUrl,
   };
 }

@@ -17,10 +17,20 @@ export type CatalogAttribution = {
   license: string;
   licenseUrl: string | null;
   image: {
+    /** « Wikimedia Commons » ou « DATAtourisme ». */
+    source: string;
     license: string;
     licenseUrl: string | null;
     author: string | null;
     sourceUrl: string;
+  } | null;
+  /** Lieu OSM complété par une fiche DATAtourisme (lien, description, photo). */
+  enrichedBy?: {
+    label: string;
+    url: string | null;
+    author: string;
+    license: string;
+    licenseUrl: string;
   } | null;
   /** Fiche issue d'une source non vérifiée (flux RSS) : badge « À vérifier ». */
   needsVerification: boolean;
@@ -29,6 +39,7 @@ export type CatalogAttribution = {
 const ODBL_URL = "https://www.openstreetmap.org/copyright";
 const CC_BY_SA_4_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
 const CC0_URL = "https://creativecommons.org/publicdomain/zero/1.0/";
+const LICENCE_OUVERTE_URL = "https://www.etalab.gouv.fr/licence-ouverte-open-licence/";
 
 function text(value: unknown, max = 200) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -50,6 +61,7 @@ function imageAttribution(tags: Record<string, unknown>) {
   const license = text(tags.catalog_image_license, 80);
   if (!sourceUrl || !license) return null;
   return {
+    source: tags.catalog_image_source === "datatourisme" ? "DATAtourisme" : "Wikimedia Commons",
     license,
     licenseUrl: safeHttpsUrl(tags.catalog_image_license_url),
     author: text(tags.catalog_image_attribution, 160) || null,
@@ -62,14 +74,37 @@ export function catalogItemAttribution(item: CatalogAttributionInput): CatalogAt
   const provider = String(item.provider ?? "").toLowerCase();
   const sourceUrl = safeHttpsUrl(item.source_url);
   const image = imageAttribution(tags);
+  const publisher = text(tags.datatourisme_publisher, 160);
 
   if (provider === "openstreetmap") {
+    const datatourismeUrl = safeHttpsUrl(tags.datatourisme_uri);
     return {
       sourceLabel: "OpenStreetMap",
       sourceUrl,
       author: "Contributeurs OpenStreetMap",
       license: "ODbL 1.0",
       licenseUrl: ODBL_URL,
+      image,
+      authorUrl: null,
+      needsVerification: false,
+      enrichedBy: datatourismeUrl
+        ? {
+            label: "DATAtourisme",
+            url: datatourismeUrl,
+            author: publisher || "Producteurs DATAtourisme",
+            license: "Licence Ouverte 2.0",
+            licenseUrl: LICENCE_OUVERTE_URL,
+          }
+        : null,
+    };
+  }
+  if (provider === "datatourisme") {
+    return {
+      sourceLabel: "DATAtourisme",
+      sourceUrl,
+      author: publisher || "Producteurs DATAtourisme",
+      license: "Licence Ouverte 2.0",
+      licenseUrl: LICENCE_OUVERTE_URL,
       image,
       authorUrl: null,
       needsVerification: false,

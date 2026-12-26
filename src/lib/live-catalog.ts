@@ -442,6 +442,8 @@ export function reservationLabel(
 export function providerLabel(provider: string) {
   const labels: Record<string, string> = {
     openstreetmap: "OpenStreetMap",
+    datatourisme: "DATAtourisme (Licence Ouverte)",
+    wikivoyage: "Wikivoyage",
     "openstreetmap-live": "OpenStreetMap (direct)",
     "openstreetmap-browser": "OpenStreetMap (direct navigateur)",
     "wikidata-public": "Wikidata (API publique)",
