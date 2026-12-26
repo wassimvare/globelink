@@ -23,6 +23,8 @@ from urllib.parse import quote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 NAMES = ("sync-travel-catalog", "cache-catalog-media")
+# Fiches villes (docs/fiches-villes.md) : option --city-sheets.
+CITY_SHEETS_MIGRATION = "20261229120000_city_sheets.sql"
 ZERO_COST_MIGRATIONS = (
     "20261216120000_zero_cost_search_engine.sql",
     "20261217120000_zero_cost_open_sources.sql",
@@ -119,11 +121,14 @@ def request(url, headers, body, wait_seconds=0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--public-url", required=True, type=public_origin)
+    parser.add_argument("--city-sheets", action="store_true", help="Installer et activer les fiches villes (implique --zero-cost ; sauvegarde complète avant)")
     parser.add_argument("--db-container")
     parser.add_argument("--functions-container")
     parser.add_argument("--check-only", action="store_true", help="Inspection locale, aucune modification")
     parser.add_argument("--zero-cost", action="store_true", help="Appliquer aussi la recherche GlobeLink et les sources ouvertes (sauvegarde complète avant)")
     args = parser.parse_args()
+    if args.city_sheets:
+        args.zero_cost = True  # Les fiches lisent les guides et faits des sources ouvertes.
     if os.geteuid() != 0:
         raise RuntimeError("Relancer avec sudo pour accéder aux volumes Docker.")
     ids = run(["docker", "ps", "-q"]).split()
@@ -209,6 +214,10 @@ def main():
             statements += "\n" + (migrations / name).read_text()
         statements += "\nselect public.configure_catalog_open_sources_cron('25 5 * * *');"
     statements += "\nnotify pgrst, 'reload schema';"
+    if args.city_sheets:
+        statements += "\n" + (migrations / CITY_SHEETS_MIGRATION).read_text()
+        statements += "\nselect public.configure_catalog_city_sheets_cron('55 5 * * *');"
+        statements += "\nupdate public.catalog_city_sheet_settings set enabled = true where id;"
     sql("begin;\n" + statements + "\ncommit;")
     run(["docker", "restart", edge["Id"]])
     print(f"Fonctions installées ; sauvegarde : {backup}", flush=True)
@@ -253,6 +262,15 @@ def main():
             raise RuntimeError("Photo de contrôle inaccessible : vérifier la copie du stockage et le tunnel.") from None
     else:
         print("Aucune photo réutilisable stockée pour l'instant ; vérifier les compteurs et les sources des lieux.")
+    if args.city_sheets:
+        print("Fiches villes : premier passage…", flush=True)
+        try:
+            sheets = request(args.public_url + "/functions/v1/sync-travel-catalog", headers, {"mode": "city-sheets", "triggerSource": "self-hosted-setup"})
+            print("Fiches villes : " + json.dumps({k: sheets.get(k) for k in ("status", "areas", "generated", "unchanged", "unpublished")}), flush=True)
+        except RuntimeError as error:
+            # Non bloquant : la tâche de 05:55 UTC réessaiera.
+            print("Avertissement fiches villes : " + str(error) + " (voir catalog_sync_runs)", flush=True)
+        print(sql("select 'Fiches villes publiées : ' || count(*) filter (where published and not admin_hidden) || ' sur ' || count(*) from public.catalog_city_sheets;"))
     print("Installation terminée. Les prochaines exécutions utiliseront le Raspberry.")
 
 

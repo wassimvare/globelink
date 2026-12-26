@@ -1,6 +1,8 @@
 // Connecteur Wikivoyage (API MediaWiki) : fiches des sections « Voir »,
 // « Faire », « Manger », « Se loger » (et leurs équivalents anglais), plus
-// un résumé texte des sections « Aller » et « Circuler ». Contenu sous
+// un résumé texte des sections « Aller » et « Circuler », de l'introduction,
+// de « Comprendre » (et de son climat), des quartiers et de la sécurité,
+// utilisés par les fiches villes. Contenu sous
 // licence CC BY-SA 4.0 : chaque fiche garde la page d'origine, l'historique
 // des auteurs et la licence.
 
@@ -19,7 +21,19 @@ import {
 } from "./shared.ts";
 
 export type WikivoyageLang = "fr" | "en";
-export type SectionKey = "see" | "do" | "eat" | "sleep" | "get_in" | "get_around";
+export type SectionKey =
+  | "see"
+  | "do"
+  | "eat"
+  | "sleep"
+  | "get_in"
+  | "get_around"
+  | "understand"
+  | "districts"
+  | "stay_safe";
+/** Résumés texte gardés dans catalog_area_guides (fiches villes, infos pratiques). */
+export type GuideSection =
+  "get_in" | "get_around" | "intro" | "understand" | "climate" | "districts" | "stay_safe";
 
 export const WIKIVOYAGE_LICENSE = "CC BY-SA 4.0";
 export const WIKIVOYAGE_LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
@@ -34,6 +48,11 @@ const HEADINGS: Record<WikivoyageLang, Record<string, SectionKey>> = {
     "se loger": "sleep",
     aller: "get_in",
     circuler: "get_around",
+    comprendre: "understand",
+    quartiers: "districts",
+    sécurité: "stay_safe",
+    "rester en sécurité": "stay_safe",
+    "restez en sécurité": "stay_safe",
   },
   en: {
     see: "see",
@@ -42,8 +61,17 @@ const HEADINGS: Record<WikivoyageLang, Record<string, SectionKey>> = {
     sleep: "sleep",
     "get in": "get_in",
     "get around": "get_around",
+    understand: "understand",
+    districts: "districts",
+    "stay safe": "stay_safe",
   },
 };
+
+// Sous-section de « Comprendre » qui parle de la saison ou du climat.
+const CLIMATE_HEADING =
+  /^(climat|climate|quand partir|quand y aller|meilleure période|when to go|weather)\b/i;
+// Sécurité rangée en sous-section (« Gérer le quotidien », « Vie pratique », « Cope »).
+const SAFETY_HEADING = /^(sécurité|santé et sécurité|rester en sécurité|stay safe|safety)$/i;
 
 // Nom du modèle de fiche → section. « listing » prend son type en paramètre.
 const LISTING_TEMPLATES: Record<string, SectionKey | "listing"> = {
@@ -84,6 +112,9 @@ export const SECTION_LABELS: Record<WikivoyageLang, Record<SectionKey, string>> 
     sleep: "Se loger",
     get_in: "Aller",
     get_around: "Circuler",
+    understand: "Comprendre",
+    districts: "Quartiers",
+    stay_safe: "Sécurité",
   },
   en: {
     see: "See",
@@ -92,6 +123,9 @@ export const SECTION_LABELS: Record<WikivoyageLang, Record<SectionKey, string>> 
     sleep: "Sleep",
     get_in: "Get in",
     get_around: "Get around",
+    understand: "Understand",
+    districts: "Districts",
+    stay_safe: "Stay safe",
   },
 };
 
@@ -389,8 +423,42 @@ export async function fetchWikivoyagePage(
   };
 }
 
+/** Texte avant le premier titre (introduction de l'article). */
+export function leadSection(wikitext: string) {
+  const first = wikitext.search(/^==[^=]/m);
+  return first === -1 ? wikitext : wikitext.slice(0, first);
+}
+
+/** Première sous-section (niveau 3 ou plus) dont le titre correspond. */
+export function findSubsection(body: string, heading: RegExp) {
+  // Tous les titres bornent la sous-section ; seuls les niveaux 3+ sont candidats.
+  const headings = Array.from(body.matchAll(/^(==+)\s*(.*?)\s*==+\s*$/gm));
+  for (const [index, match] of headings.entries()) {
+    if (match[1].length < 3 || !heading.test(match[2])) continue;
+    const start = (match.index ?? 0) + match[0].length;
+    const end = headings[index + 1]?.index ?? body.length;
+    return { heading: match[2], body: body.slice(start, end) };
+  }
+  return null;
+}
+
+/** Sous-section « Climat » / « Quand partir » d'une section, si elle existe. */
+export function climateSubsection(body: string) {
+  return findSubsection(body, CLIMATE_HEADING);
+}
+
+const GUIDE_LIMITS: Record<GuideSection, number> = {
+  get_in: 1500,
+  get_around: 1500,
+  intro: 900,
+  understand: 1500,
+  climate: 1200,
+  districts: 1500,
+  stay_safe: 1500,
+};
+
 export type PracticalGuide = {
-  section: "get_in" | "get_around";
+  section: GuideSection;
   heading: string;
   text: string;
   sourceUrl: string;
@@ -473,17 +541,26 @@ export function wikivoyageRows(
     }
   }
   const guides: PracticalGuide[] = [];
-  for (const key of ["get_in", "get_around"] as const) {
+  const anchorUrl = (heading: string) =>
+    `${page.url}#${encodeURIComponent(heading.replace(/ /g, "_"))}`;
+  const addGuide = (key: GuideSection, heading: string, body: string, sourceUrl: string) => {
+    const text = practicalSummary(body, GUIDE_LIMITS[key]);
+    if (text.length < 40) return;
+    guides.push({ section: key, heading, text, sourceUrl });
+  };
+  addGuide("intro", page.title, leadSection(page.wikitext), page.url);
+  for (const key of ["get_in", "get_around", "understand", "districts", "stay_safe"] as const) {
     const section = sections.get(key);
     if (!section) continue;
-    const text = practicalSummary(section.body);
-    if (text.length < 40) continue;
-    guides.push({
-      section: key,
-      heading: section.heading,
-      text,
-      sourceUrl: `${page.url}#${encodeURIComponent(section.heading.replace(/ /g, "_"))}`,
-    });
+    addGuide(key, section.heading, section.body, anchorUrl(section.heading));
+    if (key === "understand") {
+      const climate = climateSubsection(section.body);
+      if (climate) addGuide("climate", climate.heading, climate.body, anchorUrl(climate.heading));
+    }
+  }
+  if (!sections.has("stay_safe")) {
+    const safety = findSubsection(page.wikitext, SAFETY_HEADING);
+    if (safety) addGuide("stay_safe", safety.heading, safety.body, anchorUrl(safety.heading));
   }
   return { rows, guides };
 }

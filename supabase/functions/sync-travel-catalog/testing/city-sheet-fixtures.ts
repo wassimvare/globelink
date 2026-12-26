@@ -1,0 +1,241 @@
+// Données simulées pour les tests des fiches villes (jamais déployées).
+import type { CitySheetInputs } from "../city-sheets.ts";
+
+const WV = "https://fr.wikivoyage.org/wiki/Lisbonne";
+const WV_EN = "https://en.wikivoyage.org/wiki/Lisbon";
+
+function guide(lang: "fr" | "en", section: string, heading: string, body: string) {
+  const page = lang === "fr" ? WV : WV_EN;
+  return {
+    lang,
+    section,
+    heading,
+    body,
+    page_title: lang === "fr" ? "Lisbonne" : "Lisbon",
+    source_url: section === "intro" ? page : `${page}#${heading.replace(/ /g, "_")}`,
+    history_url: `${page}?action=history`,
+    revision_id: lang === "fr" ? 123456 : 654321,
+    authors: lang === "fr" ? "Contributeurs Wikivoyage" : "Wikivoyage contributors",
+    license: "CC BY-SA 4.0",
+    license_url: "https://creativecommons.org/licenses/by-sa/4.0/",
+    fetched_at: "2026-12-20T05:25:00Z",
+  };
+}
+
+export function lisbonInputs(): CitySheetInputs {
+  return {
+    area: { id: "area-lis", city: "Lisbonne", country: "Portugal", country_code: "PT" },
+    facts: {
+      wikidata_id: "Q597",
+      label: "Lisbonne",
+      population: 545923,
+      currency: "euro",
+      currency_code: "EUR",
+      languages: ["portugais"],
+      timezones: ["Europe/Lisbon"],
+      official_website: "https://www.lisboa.pt/",
+      source_url: "https://www.wikidata.org/wiki/Q597",
+      license: "CC0 1.0",
+      fetched_at: "2026-12-18T05:25:00Z",
+    },
+    guides: [
+      guide(
+        "fr",
+        "intro",
+        "Lisbonne",
+        "Lisbonne est la capitale du Portugal, bâtie sur sept collines au bord du Tage. Ses tramways jaunes et ses miradouros font sa réputation. La ville est réputée pour le fado. Elle attire de nombreux visiteurs toute l'année.",
+      ),
+      guide(
+        "fr",
+        "understand",
+        "Comprendre",
+        "Climat :\nLe climat est méditerranéen avec des étés chauds et secs. Les hivers sont doux et pluvieux.\nHistoire :\nLa ville a été reconstruite après le tremblement de terre de 1755.",
+      ),
+      guide(
+        "fr",
+        "climate",
+        "Climat",
+        "Le climat est méditerranéen avec des étés chauds et secs. Les hivers sont doux et pluvieux. Le printemps et l'automne sont les saisons les plus agréables pour visiter.",
+      ),
+      guide(
+        "fr",
+        "get_around",
+        "Circuler",
+        "Le métro compte quatre lignes et dessert le centre. Le tramway 28 traverse les quartiers historiques.\n• Carte Viva Viagem : rechargeable, valable dans le métro et les bus.\n• Les funiculaires gravissent les collines.",
+      ),
+      guide(
+        "fr",
+        "get_in",
+        "Aller",
+        "L'aéroport Humberto Delgado est relié au centre par le métro (ligne rouge). Les trains arrivent à la gare d'Oriente.",
+      ),
+      guide(
+        "fr",
+        "districts",
+        "Quartiers",
+        "• Alfama : le plus vieux quartier, ruelles et vue sur le Tage.\n• Baixa : le centre reconstruit en damier.\n• Belém : monuments des Découvertes.",
+      ),
+      guide(
+        "fr",
+        "stay_safe",
+        "Sécurité",
+        "Lisbonne est une ville sûre, mais les pickpockets sont actifs dans le tramway 28. Gardez vos affaires près de vous dans les foules.",
+      ),
+      guide(
+        "en",
+        "intro",
+        "Lisbon",
+        "Lisbon is the capital of Portugal, built on seven hills along the Tagus river. It is known for its trams and viewpoints.",
+      ),
+    ],
+    items: [
+      {
+        id: "i-belem",
+        slug: "tour-de-belem",
+        kind: "activity",
+        title: "Tour de Belém",
+        description:
+          "Tour fortifiée du XVIe siècle, classée au patrimoine mondial. Elle gardait l'entrée du port.",
+        category: "attraction",
+        provider: "openstreetmap",
+        source_url: "https://www.openstreetmap.org/way/1",
+        price_text: null,
+        image_url:
+          "https://catalog.example.org/storage/v1/object/public/catalog-media/openstreetmap/belem.jpg",
+        fetched_at: "2026-12-19T04:15:00Z",
+        tags: {
+          wikidata: "Q208503",
+          catalog_image_status: "cached",
+          catalog_image_source: "wikimedia-commons",
+          catalog_image_storage_path: "openstreetmap/belem.jpg",
+          catalog_image_license: "CC BY-SA 4.0",
+          catalog_image_attribution: "Jane Doe",
+          catalog_image_source_url: "https://commons.wikimedia.org/wiki/File:Belem.jpg",
+          opening_hours_raw: "Tu-Su 10:00-18:00",
+        },
+      },
+      {
+        id: "i-jeronimos",
+        slug: "mosteiro-dos-jeronimos",
+        kind: "activity",
+        title: "Monastère des Hiéronymites",
+        description: "Monastère manuélin près du Tage.",
+        category: "musee",
+        provider: "openstreetmap",
+        source_url: "https://www.openstreetmap.org/way/2",
+        price_text: null,
+        image_url: null,
+        fetched_at: "2026-12-19T04:15:00Z",
+        tags: {},
+      },
+      {
+        id: "i-oceanario",
+        slug: "oceanario-wv-fr-99",
+        kind: "activity",
+        title: "Oceanário",
+        description: "Un des plus grands aquariums d'Europe.",
+        category: "faire",
+        provider: "wikivoyage",
+        source_url: `${WV}#Faire`,
+        price_text: "Adulte 25 € (indicatif, à vérifier)",
+        image_url: null,
+        fetched_at: "2026-12-20T05:25:00Z",
+        tags: {
+          wikivoyage_lang: "fr",
+          wikivoyage_page: "Lisbonne",
+          wikivoyage_history_url: `${WV}?action=history`,
+          wikivoyage_revision: 123456,
+          wikivoyage_last_edit: "2026-03-14",
+          license: "CC BY-SA 4.0",
+          license_url: "https://creativecommons.org/licenses/by-sa/4.0/",
+        },
+      },
+      {
+        id: "i-pasteis",
+        slug: "pasteis-de-belem-wv-fr-99",
+        kind: "restaurant",
+        title: "Pastéis de Belém",
+        description: "La pâtisserie historique des pastéis de nata.",
+        category: "restaurant",
+        provider: "wikivoyage",
+        source_url: `${WV}#Manger`,
+        price_text: "1,40 € le pastel (indicatif, à vérifier)",
+        image_url: null,
+        fetched_at: "2026-12-20T05:25:00Z",
+        tags: {
+          wikivoyage_lang: "fr",
+          wikivoyage_page: "Lisbonne",
+          wikivoyage_last_edit: "2026-05-02",
+          license: "CC BY-SA 4.0",
+        },
+      },
+      {
+        id: "i-tasca",
+        slug: "tasca-osm",
+        kind: "restaurant",
+        title: "Tasca do Chico",
+        description: null,
+        category: "restaurant",
+        provider: "openstreetmap",
+        source_url: "https://www.openstreetmap.org/node/3",
+        price_text: null,
+        image_url: null,
+        fetched_at: "2026-12-19T04:15:00Z",
+        tags: { cuisine: "portuguese;fado" },
+      },
+      {
+        id: "i-hostel",
+        slug: "hostel-en",
+        kind: "hotel",
+        title: "Lisbon Destination Hostel",
+        description: "Hostel inside Rossio station.",
+        category: "hotel",
+        provider: "wikivoyage",
+        source_url: `${WV_EN}#Sleep`,
+        price_text: "Dorms from €20",
+        image_url: null,
+        fetched_at: "2026-12-20T05:25:00Z",
+        tags: { wikivoyage_lang: "en", wikivoyage_page: "Lisbon", license: "CC BY-SA 4.0" },
+      },
+      {
+        id: "i-unknown",
+        slug: "unknown-provider",
+        kind: "activity",
+        title: "Visite non sourcée",
+        description: "Fiche d'un fournisseur sans licence connue.",
+        category: "attraction",
+        provider: "legacy-api",
+        source_url: "https://example.org/1",
+        price_text: "99 €",
+        image_url: null,
+        fetched_at: "2026-12-19T04:15:00Z",
+        tags: {},
+      },
+    ],
+  };
+}
+
+/** Zone sans guide, sans fait et presque sans lieu : rien à publier. */
+export function emptyInputs(): CitySheetInputs {
+  return {
+    area: { id: "area-x", city: "Bourg-Inconnu", country: "France", country_code: "FR" },
+    facts: null,
+    guides: [],
+    items: [
+      {
+        id: "i-1",
+        slug: "fontaine",
+        kind: "activity",
+        title: "Fontaine",
+        description: null,
+        category: "attraction",
+        provider: "openstreetmap",
+        source_url: "https://www.openstreetmap.org/node/9",
+        price_text: null,
+        image_url: null,
+        fetched_at: "2026-12-19T04:15:00Z",
+        tags: {},
+      },
+    ],
+  };
+}
