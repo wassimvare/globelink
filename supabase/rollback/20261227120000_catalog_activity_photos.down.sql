@@ -54,3 +54,41 @@ as $$
 $$;
 revoke all on function public.get_catalog_media_candidates(integer) from public, anon, authenticated;
 grant execute on function public.get_catalog_media_candidates(integer) to service_role;
+
+-- Trigger de conservation d'origine (photo stockée des fiches OSM uniquement).
+create or replace function public.preserve_cached_catalog_image()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  old_path text;
+begin
+  if old.provider <> 'openstreetmap' then
+    return new;
+  end if;
+
+  old_path := old.tags ->> 'catalog_image_storage_path';
+  if coalesce(old_path, '') = '' then
+    return new;
+  end if;
+
+  if new.image_url is null
+     or new.image_url not like '%/storage/v1/object/public/catalog-media/%' then
+    new.image_url := old.image_url;
+  end if;
+
+  new.tags := coalesce(new.tags, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object(
+    'catalog_image_storage_path', old.tags ->> 'catalog_image_storage_path',
+    'catalog_image_source', old.tags ->> 'catalog_image_source',
+    'catalog_image_source_url', old.tags ->> 'catalog_image_source_url',
+    'catalog_image_license', old.tags ->> 'catalog_image_license',
+    'catalog_image_license_url', old.tags ->> 'catalog_image_license_url',
+    'catalog_image_attribution', old.tags ->> 'catalog_image_attribution',
+    'catalog_image_cached_at', old.tags ->> 'catalog_image_cached_at',
+    'catalog_image_status', old.tags ->> 'catalog_image_status'
+  ));
+  return new;
+end;
+$$;

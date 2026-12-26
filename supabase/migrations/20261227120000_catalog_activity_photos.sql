@@ -11,7 +11,12 @@
 --   2. retente au bout de 24 h (au lieu d'1 h) après une erreur temporaire,
 --      et toujours au bout de 30 jours après un échec définitif ;
 --   3. ajoute trois passages photo quotidiens (06:45, 13:45, 20:45 UTC) en plus
---      de celui de 04:45, chacun limité à 45 s de travail.
+--      de celui de 04:45, chacun limité à 45 s de travail ;
+--   4. conserve, lors des resynchronisations, la photo stockée, les marqueurs
+--      de tentative (date + motif) et les liens ajoutés par d'autres sources
+--      (Wikivoyage, DATAtourisme), pour toutes les sources et pas seulement
+--      OpenStreetMap. Sans cela, chaque passage OSM effaçait la date de
+--      tentative et la règle « pas de nouvel essai avant 30 jours ».
 --
 -- Idempotente. Ne modifie aucune fiche ni aucune photo existante.
 -- Rollback : supabase/rollback/20261227120000_catalog_activity_photos.down.sql
@@ -126,3 +131,36 @@ as $$
 $$;
 revoke all on function public.catalog_photo_coverage() from public, anon;
 grant execute on function public.catalog_photo_coverage() to authenticated, service_role;
+
+-- 4. Conservation des tags ajoutés par le cache photos et les fusions.
+create or replace function public.preserve_cached_catalog_image()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  kept jsonb;
+begin
+  -- Tags que seule une autre étape écrit : cache photos (catalog_image_*),
+  -- fusion DATAtourisme (datatourisme_*), liens Wikivoyage. Une valeur fournie
+  -- par la nouvelle version l'emporte toujours.
+  select coalesce(jsonb_object_agg(key, value), '{}'::jsonb)
+  into kept
+  from jsonb_each(coalesce(old.tags, '{}'::jsonb))
+  where key like 'catalog\_image\_%'
+     or key like 'datatourisme\_%'
+     or key in ('wikivoyage_url', 'wikivoyage_id');
+  if kept = '{}'::jsonb then
+    return new;
+  end if;
+
+  if coalesce(old.tags ->> 'catalog_image_storage_path', '') <> ''
+     and (new.image_url is null or new.image_url not like '%/storage/v1/object/public/catalog-media/%') then
+    new.image_url := old.image_url;
+  end if;
+
+  new.tags := kept || coalesce(new.tags, '{}'::jsonb);
+  return new;
+end;
+$$;

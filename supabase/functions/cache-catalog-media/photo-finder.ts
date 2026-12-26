@@ -719,3 +719,48 @@ export function createFetchJson(
     return json;
   };
 }
+
+// ---------------------------------------------------------------- DATAtourisme
+
+export type OpenDataPhoto = {
+  imageUrl: string;
+  sourcePageUrl: string;
+  license: string;
+  licenseUrl: string | null;
+  attribution: string;
+};
+
+/**
+ * Photo DATAtourisme retenue par le connecteur (droits ouverts déclarés dans
+ * la fiche). Revérifiée ici : licence acceptée, crédit, lien vers la fiche
+ * DATAtourisme. Il faut un lien de source : sans lui, pas de photo.
+ */
+export function datatourismePhoto(tags: Json | null): OpenDataPhoto | null {
+  const record = tags ?? {};
+  const text = (key: string, max = 600) => clean(record[key], max);
+  const imageUrl = text("datatourisme_image_url", 1500);
+  const license = text("datatourisme_image_license", 80);
+  const attribution = text("datatourisme_image_credit", 300);
+  const source = text("datatourisme_uri", 600);
+  if (!imageUrl || !license || !source) return null;
+  if (!isAllowedLicense(license)) return null;
+  if (!attribution && requiresAuthor(license)) return null;
+  let image: URL;
+  let page: URL;
+  try {
+    image = new URL(imageUrl);
+    page = new URL(source);
+  } catch {
+    return null;
+  }
+  if (image.protocol !== "https:" || image.username || image.password) return null;
+  if (page.protocol !== "https:" || !/(^|\.)datatourisme\.fr$/.test(page.hostname)) return null;
+  const licenseUrl = text("datatourisme_image_license_url", 600);
+  return {
+    imageUrl: image.toString(),
+    sourcePageUrl: page.toString(),
+    license,
+    licenseUrl: /^https:\/\//.test(licenseUrl) ? licenseUrl : null,
+    attribution: attribution || "Domaine public",
+  };
+}

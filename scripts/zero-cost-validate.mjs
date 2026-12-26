@@ -161,6 +161,31 @@ if (STAGE >= 4) {
   );
 }
 
+// Connecteur DATAtourisme : désactivé par défaut, clé dans le coffre et en
+// en-tête uniquement, photos aux droits ouverts seulement.
+{
+  const connector = read("supabase/functions/sync-travel-catalog/connectors/datatourisme.ts") ?? "";
+  const migration = read("supabase/migrations/20261228120000_datatourisme_connector.sql") ?? "";
+  check(
+    "connecteur DATAtourisme présent et testé (extrait simulé)",
+    !!connector &&
+      !!read("supabase/functions/sync-travel-catalog/connectors/datatourisme.test.ts") &&
+      !!read("supabase/functions/sync-travel-catalog/datatourisme-run.test.ts"),
+  );
+  check(
+    "DATAtourisme désactivé par défaut, clé dans le coffre (jamais dans le code)",
+    /\('datatourisme', false,/.test(migration) &&
+      migration.includes("globelink_datatourisme_api_key") &&
+      connector.includes('"X-API-Key"') &&
+      !/api_key=[A-Za-z0-9]{8,}/.test(connector),
+  );
+  check(
+    "migration DATAtourisme réversible et installée par le script du Raspberry",
+    !!read("supabase/rollback/20261228120000_datatourisme_connector.down.sql") &&
+      (read("scripts/setup-catalog-selfhost.py") ?? "").includes("20261228120000_datatourisme_connector.sql"),
+  );
+}
+
 let failed = 0;
 for (const result of results) {
   console.log(

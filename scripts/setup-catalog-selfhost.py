@@ -5,9 +5,13 @@ Run on the Raspberry: sudo python3 scripts/setup-catalog-selfhost.py --public-ur
 No package installation, Compose rewrite, user-data deletion, or cloud access.
 --zero-cost also applies the search engine and open-sources migrations after a
 full backup of the public schema (see docs/zero-cost-search.md).
+--photos applies the activity photos and DATAtourisme migrations (see
+docs/activites-photos.md); --datatourisme-key asks for the API key without echo
+and stores it in Vault (never on the command line, in logs or in files).
 """
 import argparse
 import datetime
+import getpass
 import json
 import os
 from pathlib import Path
@@ -30,6 +34,7 @@ ZERO_COST_MIGRATIONS = (
 # Photos libres pour les activités (Wikidata/Commons) et connecteur DATAtourisme.
 PHOTO_MIGRATIONS = (
     "20261227120000_catalog_activity_photos.sql",
+    "20261228120000_datatourisme_connector.sql",
 )
 
 
@@ -128,6 +133,7 @@ def main():
     parser.add_argument("--check-only", action="store_true", help="Inspection locale, aucune modification")
     parser.add_argument("--zero-cost", action="store_true", help="Appliquer aussi la recherche GlobeLink et les sources ouvertes (sauvegarde complète avant)")
     parser.add_argument("--photos", action="store_true", help="Appliquer aussi les photos d'activités et DATAtourisme (sauvegarde complète avant)")
+    parser.add_argument("--datatourisme-key", action="store_true", help="Demander la clé API DATAtourisme (saisie masquée) et la ranger dans le coffre")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise RuntimeError("Relancer avec sudo pour accéder aux volumes Docker.")
@@ -219,6 +225,14 @@ def main():
         statements += "\nselect public.configure_catalog_media_extra_cron('45 6,13,20 * * *');"
     statements += "\nnotify pgrst, 'reload schema';"
     sql("begin;\n" + statements + "\ncommit;")
+    if args.datatourisme_key:
+        # Saisie masquée ; la clé passe par l'entrée standard de psql, jamais en argument.
+        api_key = getpass.getpass("Clé API DATAtourisme (rien ne s'affiche) : ").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._~+/=-]{8,400}", api_key):
+            raise RuntimeError("Clé DATAtourisme vide ou invalide ; rien n'a été enregistré.")
+        sql("select public.set_datatourisme_api_key(" + sql_literal(api_key) + ");")
+        del api_key
+        print("Clé DATAtourisme rangée dans le coffre (globelink_datatourisme_api_key).", flush=True)
     run(["docker", "restart", edge["Id"]])
     print(f"Fonctions installées ; sauvegarde : {backup}", flush=True)
     headers = {"Content-Type": "application/json", "apikey": key, "x-catalog-sync-secret": secret}

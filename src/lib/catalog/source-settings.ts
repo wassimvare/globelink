@@ -7,6 +7,7 @@ export const OPEN_SOURCES = [
   "wikidata",
   "met_norway",
   "tourism_rss",
+  "datatourisme",
 ] as const;
 export type OpenSourceName = (typeof OPEN_SOURCES)[number];
 
@@ -17,6 +18,7 @@ export const SOURCE_QUOTA_LIMITS: Record<OpenSourceName, number> = {
   wikidata: 4,
   met_norway: 0,
   tourism_rss: 10,
+  datatourisme: 4,
 };
 
 export const SOURCE_INFO: Record<
@@ -60,7 +62,17 @@ export const SOURCE_INFO: Record<
     description: "Optionnel. Fiches marquées « à vérifier ».",
     quotaLabel: "flux par passage",
   },
+  datatourisme: {
+    label: "DATAtourisme (France)",
+    license: "Licence Ouverte 2.0",
+    licenseUrl: "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    description:
+      "Activités, visites, sites culturels et naturels, événements à venir. Clé gratuite à ranger dans le coffre du Raspberry.",
+    quotaLabel: "zones françaises par passage",
+  },
 };
+
+export const DATATOURISME_KEY_URL = "https://www.datatourisme.fr/utiliser-les-donnees";
 
 export const MET_TERMS_URL = "https://api.met.no/doc/TermsOfService";
 
@@ -71,6 +83,8 @@ export type SourceUpdate = {
   contact: string | null;
   languages: Array<"fr" | "en"> | null;
   acceptTerms: boolean;
+  /** DATAtourisme : copier les photos aux droits ouverts dans le stockage. */
+  storePhotos: boolean | null;
 };
 
 const CONTACT_PATTERN = /^(https:\/\/[^\s<>"]{4,200}|[^\s@<>"]{1,64}@[^\s@<>"]{3,190})$/;
@@ -98,6 +112,7 @@ export function validateSourceUpdate(raw: unknown): SourceUpdate {
     contact: contactText || null,
     languages: source === "wikivoyage" ? (languages?.length ? languages : ["fr", "en"]) : null,
     acceptTerms: input.acceptTerms === true,
+    storePhotos: source === "datatourisme" ? input.storePhotos === true : null,
   };
   if (source === "met_norway" && update.enabled) {
     if (!update.acceptTerms)

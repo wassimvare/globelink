@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createFetchJson,
+  datatourismePhoto,
   fileMentionsPlace,
   findCatalogPhoto,
   isAllowedLicense,
@@ -418,5 +419,35 @@ describe("requêtes polies", () => {
     await expect(blocked(new URL("https://example.org/api"))).rejects.toThrow(
       "blocked-upstream-host",
     );
+  });
+});
+
+describe("photos DATAtourisme", () => {
+  const tags = {
+    datatourisme_image_url: "https://static.example-tourisme.fr/photos/visite.jpg",
+    datatourisme_image_credit: "Office de tourisme / J. Martin",
+    datatourisme_image_license: "Licence Ouverte 2.0",
+    datatourisme_image_license_url: "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    datatourisme_uri: "https://data.datatourisme.fr/13/abc",
+  };
+
+  it("garde crédit, licence et lien vers la fiche DATAtourisme", () => {
+    expect(datatourismePhoto(tags)).toEqual({
+      imageUrl: "https://static.example-tourisme.fr/photos/visite.jpg",
+      sourcePageUrl: "https://data.datatourisme.fr/13/abc",
+      license: "Licence Ouverte 2.0",
+      licenseUrl: "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+      attribution: "Office de tourisme / J. Martin",
+    });
+  });
+
+  it("refuse licence fermée, crédit manquant, absence de source ou image non HTTPS", () => {
+    expect(datatourismePhoto({ ...tags, datatourisme_image_license: "CC BY-NC 4.0" })).toBeNull();
+    expect(datatourismePhoto({ ...tags, datatourisme_image_credit: "" })).toBeNull();
+    expect(datatourismePhoto({ ...tags, datatourisme_uri: "" })).toBeNull();
+    expect(datatourismePhoto({ ...tags, datatourisme_uri: "https://evil.example/x" })).toBeNull();
+    expect(
+      datatourismePhoto({ ...tags, datatourisme_image_url: "http://static.example.fr/a.jpg" }),
+    ).toBeNull();
   });
 });

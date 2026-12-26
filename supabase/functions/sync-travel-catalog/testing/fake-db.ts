@@ -109,6 +109,8 @@ class Query implements PromiseLike<{ data: any; error: null }> {
 export class FakeDb {
   tables = new Map<string, Row[]>();
   rpcCalls: string[] = [];
+  /** Réponses simulées des fonctions SQL (par défaut : null). */
+  rpcResults: Record<string, unknown> = {};
 
   constructor(seed: Record<string, Row[]> = {}) {
     for (const [table, rows] of Object.entries(seed)) this.tables.set(table, structuredClone(rows));
@@ -125,6 +127,6 @@ export class FakeDb {
 
   async rpc(name: string) {
     this.rpcCalls.push(name);
-    return { data: null, error: null };
+    return { data: this.rpcResults[name] ?? null, error: null };
   }
 }
