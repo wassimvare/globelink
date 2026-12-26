@@ -4,6 +4,15 @@
 // Raspberry Pi, rotation des zones par source, requêtes en série avec pause,
 // blocages admin respectés, journal d'erreurs dans catalog_sync_runs.
 
+import {
+  DATATOURISME_ENDPOINTS,
+  DATATOURISME_PROVIDER,
+  fetchDatatourisme,
+  isImportable,
+  mergeWithOsm,
+  parsePoi,
+  toCatalogRow,
+} from "./connectors/datatourisme.ts";
 import { fetchFeed, type RssFeed } from "./connectors/rss.ts";
 import {
   type Area,
@@ -33,7 +42,8 @@ import {
   wikivoyageRows,
 } from "./connectors/wikivoyage.ts";
 
-export type SourceName = "openstreetmap" | "wikivoyage" | "wikidata" | "met_norway" | "tourism_rss";
+export type SourceName =
+  "openstreetmap" | "wikivoyage" | "wikidata" | "met_norway" | "tourism_rss" | "datatourisme";
 
 export type SourceSetting = {
   source: SourceName;
@@ -52,6 +62,7 @@ const DEFAULT_SETTINGS: Record<SourceName, SourceSetting> = {
   wikidata: { source: "wikidata", enabled: true, per_run_quota: 2, config: {} },
   met_norway: { source: "met_norway", enabled: false, per_run_quota: 0, config: {} },
   tourism_rss: { source: "tourism_rss", enabled: false, per_run_quota: 5, config: {} },
+  datatourisme: { source: "datatourisme", enabled: false, per_run_quota: 2, config: {} },
 };
 
 // Plafonds durs, quel que soit le réglage admin (Pi 4 + politiques d'usage).
@@ -61,6 +72,8 @@ const HARD_LIMITS: Record<SourceName, number> = {
   wikidata: 4,
   met_norway: 0,
   tourism_rss: 10,
+  // 3 points d'accès × 2 pages max par zone : ≤ 24 requêtes/passage (quota API 1 000/h).
+  datatourisme: 4,
 };
 
 /** Réglages des sources ; valeurs par défaut si la migration n'est pas encore appliquée. */
@@ -186,6 +199,27 @@ async function upsertCatalogRows(db: any, rows: CatalogRow[], blocked: Set<strin
   return { imported: deduped.length, skipped: rows.length - allowed.length };
 }
 
+/** DATAtourisme ne couvre que la France (métropole et outre-mer). */
+const FRENCH_CODES = new Set([
+  "FR",
+  "GP",
+  "MQ",
+  "GF",
+  "RE",
+  "YT",
+  "PM",
+  "BL",
+  "MF",
+  "NC",
+  "PF",
+  "WF",
+]);
+export function isFrenchArea(area: Pick<Area, "country" | "country_code">) {
+  const code = cleanText(area.country_code, 4).toUpperCase();
+  if (code) return FRENCH_CODES.has(code);
+  return /^france$/i.test(cleanText(area.country, 60));
+}
+
 export type OpenSourcesResult = {
   imported: number;
   skipped: number;
@@ -194,6 +228,7 @@ export type OpenSourcesResult = {
   guides: number;
   facts: number;
   feeds: number;
+  merged: number;
   errors: SourceError[];
   perSource: Record<
     string,
@@ -225,6 +260,7 @@ export async function runOpenSources(
     guides: 0,
     facts: 0,
     feeds: 0,
+    merged: 0,
     errors: [],
     perSource: {},
   };
@@ -453,6 +489,83 @@ export async function runOpenSources(
         .update({ last_fetched_at: now.toISOString(), last_status: status, last_error: message })
         .eq("id", feed.id);
       await pause();
+    }
+  }
+
+  // 5. DATAtourisme (France, désactivé par défaut, clé dans le coffre).
+  if (settings.datatourisme.enabled && settings.datatourisme.per_run_quota > 0) {
+    const { data: apiKey, error: keyError } = await db.rpc("get_datatourisme_api_key");
+    const key = typeof apiKey === "string" ? apiKey.trim() : "";
+    if (keyError || !key) {
+      result.errors.push({
+        provider: "datatourisme",
+        message: "Clé DATAtourisme absente du coffre (globelink_datatourisme_api_key).",
+      });
+      track("datatourisme", false);
+    } else {
+      const french = areas.filter(isFrenchArea);
+      for (const area of rotateAreas(french, "datatourisme", settings.datatourisme.per_run_quota)) {
+        try {
+          const { data: osmRows } = await db
+            .from("external_catalog_items")
+            .select(
+              "id,provider,external_id,kind,title,latitude,longitude,tags,description,opening_hours",
+            )
+            .eq("area_id", area.id)
+            .eq("provider", "openstreetmap")
+            .limit(4000);
+          const osm = (osmRows ?? []) as Array<
+            ExistingItem & { description: string | null; opening_hours: string | null }
+          >;
+          const rows: CatalogRow[] = [];
+          let merged = 0;
+          for (const endpoint of DATATOURISME_ENDPOINTS) {
+            const objects = await fetchDatatourisme(fetcher, endpoint, area, {
+              apiKey: key,
+              userAgent,
+              now,
+              pause,
+            });
+            for (const raw of objects) {
+              const poi = parsePoi(raw, now);
+              if (!poi || !isImportable(poi, endpoint, now)) continue;
+              const row = toCatalogRow(poi, endpoint, area, now);
+              if (blocked.has(`${DATATOURISME_PROVIDER}:${row.external_id}`)) continue;
+              const merge = mergeWithOsm(row, osm);
+              if (merge?.target.id) {
+                if (blocked.has(`openstreetmap:${merge.target.external_id}`)) continue;
+                const patch: Record<string, unknown> = { tags: merge.tags };
+                if (merge.description) patch.description = merge.description;
+                if (merge.openingHours) patch.opening_hours = merge.openingHours;
+                const { error } = await db
+                  .from("external_catalog_items")
+                  .update(patch)
+                  .eq("id", merge.target.id);
+                if (error) throw new Error(error.message);
+                merge.target.tags = merge.tags;
+                merged += 1;
+                continue;
+              }
+              rows.push(row);
+            }
+            await pause();
+          }
+          const saved = await upsertCatalogRows(db, rows, blocked);
+          result.imported += saved.imported;
+          result.skipped += saved.skipped;
+          result.merged += merged;
+          track("datatourisme", true, saved.imported + merged);
+        } catch (error) {
+          // Le message ne contient jamais la clé (envoyée en en-tête uniquement).
+          result.errors.push({
+            provider: "datatourisme",
+            area: area.city,
+            message: cleanText(error, 240),
+          });
+          track("datatourisme", false);
+        }
+        await markArea(db, area, "datatourisme", now);
+      }
     }
   }
 

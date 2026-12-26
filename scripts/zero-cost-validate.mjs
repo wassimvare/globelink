@@ -130,6 +130,65 @@ if (STAGE >= 4) {
   );
 }
 
+// Photos d'activités (docs/activites-photos.md) : licences réutilisables
+// commercialement uniquement, filtres de média, migration réversible et
+// installée par le script du Raspberry.
+{
+  const finder = read("supabase/functions/cache-catalog-media/photo-finder.ts") ?? "";
+  check(
+    "recherche photo Wikidata/Commons testée (P18, P373, geosearch vérifiée par le nom)",
+    /P18/.test(finder) &&
+      /P373/.test(finder) &&
+      finder.includes("fileMentionsPlace") &&
+      !!read("supabase/functions/cache-catalog-media/photo-finder.test.ts"),
+  );
+  check(
+    "photos : taille minimale 640 px et licences NC/ND refusées",
+    finder.includes("MIN_IMAGE_WIDTH = 640") && !/by[ -]nc|by[ -]nd/i.test(finder.match(/isAllowedLicense[\s\S]*?\n}/)?.[0] ?? "x"),
+  );
+  const photos = "20261227120000_catalog_activity_photos";
+  const setup = read("scripts/setup-catalog-selfhost.py") ?? "";
+  check(
+    "migration photos réversible et installée par le script du Raspberry",
+    !!read(`supabase/migrations/${photos}.sql`) &&
+      !!read(`supabase/rollback/${photos}.down.sql`) &&
+      setup.includes(`${photos}.sql`) &&
+      // Un nouveau passage du script ne doit pas réinstaller l'ancienne file de photos.
+      setup.includes("catalog_photo_coverage()") &&
+      setup.includes("drop function if exists public.get_catalog_media_candidates(integer)"),
+  );
+  const photoMigration = read(`supabase/migrations/${photos}.sql`) ?? "";
+  check(
+    "passages photo supplémentaires décalés des tâches 04:15, 04:45 et 05:25",
+    photoMigration.includes("'45 6,13,20 * * *'") && !/'(15 4|45 4|25 5) /.test(photoMigration),
+  );
+}
+
+// Connecteur DATAtourisme : désactivé par défaut, clé dans le coffre et en
+// en-tête uniquement, photos aux droits ouverts seulement.
+{
+  const connector = read("supabase/functions/sync-travel-catalog/connectors/datatourisme.ts") ?? "";
+  const migration = read("supabase/migrations/20261228120000_datatourisme_connector.sql") ?? "";
+  check(
+    "connecteur DATAtourisme présent et testé (extrait simulé)",
+    !!connector &&
+      !!read("supabase/functions/sync-travel-catalog/connectors/datatourisme.test.ts") &&
+      !!read("supabase/functions/sync-travel-catalog/datatourisme-run.test.ts"),
+  );
+  check(
+    "DATAtourisme désactivé par défaut, clé dans le coffre (jamais dans le code)",
+    /\('datatourisme', false,/.test(migration) &&
+      migration.includes("globelink_datatourisme_api_key") &&
+      connector.includes('"X-API-Key"') &&
+      !/api_key=[A-Za-z0-9]{8,}/.test(connector),
+  );
+  check(
+    "migration DATAtourisme réversible et installée par le script du Raspberry",
+    !!read("supabase/rollback/20261228120000_datatourisme_connector.down.sql") &&
+      (read("scripts/setup-catalog-selfhost.py") ?? "").includes("20261228120000_datatourisme_connector.sql"),
+  );
+}
+
 let failed = 0;
 for (const result of results) {
   console.log(

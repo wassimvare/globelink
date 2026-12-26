@@ -5,9 +5,13 @@ Run on the Raspberry: sudo python3 scripts/setup-catalog-selfhost.py --public-ur
 No package installation, Compose rewrite, user-data deletion, or cloud access.
 --zero-cost also applies the search engine and open-sources migrations after a
 full backup of the public schema (see docs/zero-cost-search.md).
+--photos applies the activity photos and DATAtourisme migrations (see
+docs/activites-photos.md); --datatourisme-key asks for the API key without echo
+and stores it in Vault (never on the command line, in logs or in files).
 """
 import argparse
 import datetime
+import getpass
 import json
 import os
 from pathlib import Path
@@ -26,6 +30,11 @@ NAMES = ("sync-travel-catalog", "cache-catalog-media")
 ZERO_COST_MIGRATIONS = (
     "20261216120000_zero_cost_search_engine.sql",
     "20261217120000_zero_cost_open_sources.sql",
+)
+# Photos libres pour les activités (Wikidata/Commons) et connecteur DATAtourisme.
+PHOTO_MIGRATIONS = (
+    "20261227120000_catalog_activity_photos.sql",
+    "20261228120000_datatourisme_connector.sql",
 )
 
 
@@ -123,6 +132,8 @@ def main():
     parser.add_argument("--functions-container")
     parser.add_argument("--check-only", action="store_true", help="Inspection locale, aucune modification")
     parser.add_argument("--zero-cost", action="store_true", help="Appliquer aussi la recherche GlobeLink et les sources ouvertes (sauvegarde complète avant)")
+    parser.add_argument("--photos", action="store_true", help="Appliquer aussi les photos d'activités et DATAtourisme (sauvegarde complète avant)")
+    parser.add_argument("--datatourisme-key", action="store_true", help="Demander la clé API DATAtourisme (saisie masquée) et la ranger dans le coffre")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise RuntimeError("Relancer avec sudo pour accéder aux volumes Docker.")
@@ -155,6 +166,12 @@ def main():
         raise RuntimeError("Tables du catalogue absentes : terminer d'abord la migration de GlobeLink.")
     print(f"Base : {db['Name'].lstrip('/')} ; fonctions : {edge['Name'].lstrip('/')}", flush=True)
     print("Catalogue existant et volume persistant détectés.", flush=True)
+    # Les anciennes migrations photo sont réappliquées à chaque passage. Une fois
+    # les photos d'activités installées, il faut réappliquer aussi les nouvelles,
+    # sinon la file de photos reviendrait à l'ancienne version (ou échouerait).
+    if not args.photos and sql("select to_regprocedure('public.catalog_photo_coverage()') is not null;") == "t":
+        args.photos = True
+        print("Photos d'activités déjà installées : leurs migrations seront réappliquées.", flush=True)
     if args.check_only:
         print("Inspection terminée, aucune modification.")
         return
@@ -167,7 +184,7 @@ def main():
             shutil.copytree(target / name, backup / name)
     schema = run(["docker", "exec", "-u", "postgres", db["Id"], "pg_dump", "-U", "postgres", "-d", db_name, "--schema-only", "--schema=public"])
     (backup / "public-schema.sql").write_text(schema)
-    if args.zero_cost:
+    if args.zero_cost or args.photos:
         # Sauvegarde complète (schéma + données) du schéma public avant les nouvelles migrations.
         dump = "/tmp/globelink-before-zero-cost.dump"
         run(["docker", "exec", "-u", "postgres", db["Id"], "pg_dump", "-U", "postgres", "-d", db_name, "-Fc", "--schema=public", "-f", dump])
@@ -195,7 +212,13 @@ def main():
 
     sql("create extension if not exists pg_cron with schema pg_catalog; create extension if not exists pg_net with schema extensions; create extension if not exists supabase_vault with schema vault;")
     migrations = ROOT / "supabase/migrations"
-    statements = (migrations / "20260905081916_catalog_local_first_media_cache.sql").read_text()
+    statements = ""
+    if args.photos:
+        # La file de photos d'activités a d'autres colonnes que l'ancienne : la
+        # retirer d'abord (dans la même transaction) pour que les anciennes
+        # migrations puissent la recréer, avant que les nouvelles la remplacent.
+        statements += "drop function if exists public.get_catalog_media_candidates(integer);\n"
+    statements += (migrations / "20260905081916_catalog_local_first_media_cache.sql").read_text()
     statements += "\n" + (migrations / "20260922164514_catalog_self_hosted_runtime.sql").read_text()
     # Secret et adresse publique lisibles depuis le coffre : certaines versions
     # d'Edge Runtime n'embarquent pas catalog-runtime.json avec les fonctions.
@@ -208,8 +231,20 @@ def main():
         for name in ZERO_COST_MIGRATIONS:
             statements += "\n" + (migrations / name).read_text()
         statements += "\nselect public.configure_catalog_open_sources_cron('25 5 * * *');"
+    if args.photos:
+        for name in PHOTO_MIGRATIONS:
+            statements += "\n" + (migrations / name).read_text()
+        statements += "\nselect public.configure_catalog_media_extra_cron('45 6,13,20 * * *');"
     statements += "\nnotify pgrst, 'reload schema';"
     sql("begin;\n" + statements + "\ncommit;")
+    if args.datatourisme_key:
+        # Saisie masquée ; la clé passe par l'entrée standard de psql, jamais en argument.
+        api_key = getpass.getpass("Clé API DATAtourisme (rien ne s'affiche) : ").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._~+/=-]{8,400}", api_key):
+            raise RuntimeError("Clé DATAtourisme vide ou invalide ; rien n'a été enregistré.")
+        sql("select public.set_datatourisme_api_key(" + sql_literal(api_key) + ");")
+        del api_key
+        print("Clé DATAtourisme rangée dans le coffre (globelink_datatourisme_api_key).", flush=True)
     run(["docker", "restart", edge["Id"]])
     print(f"Fonctions installées ; sauvegarde : {backup}", flush=True)
     headers = {"Content-Type": "application/json", "apikey": key, "x-catalog-sync-secret": secret}
@@ -220,7 +255,7 @@ def main():
     print("Attente du redémarrage des fonctions (jusqu'à 2 minutes)…", flush=True)
     time.sleep(5)
     photo = request(args.public_url + "/functions/v1/cache-catalog-media", headers, {"limit": 5}, wait_seconds=120)
-    print("Premier lot photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed")}), flush=True)
+    print("Premier lot photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed", "rateLimited")}), flush=True)
     print("Remplissage du catalogue en cours…", flush=True)
     sync = request(args.public_url + "/functions/v1/sync-travel-catalog", headers, {"triggerSource": "self-hosted-setup"})
     if sync.get("ok") is not True:
@@ -228,7 +263,7 @@ def main():
     photo = request(args.public_url + "/functions/v1/cache-catalog-media", headers, {"limit": 20})
     if photo.get("ok") is not True:
         raise RuntimeError("Le remplissage photo n'a pas confirmé son succès ; consulter les journaux.")
-    print("Photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed")}), flush=True)
+    print("Photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed", "rateLimited")}), flush=True)
     if args.zero_cost:
         print("Sources ouvertes (Wikidata, Wikivoyage) : premier passage…", flush=True)
         try:
@@ -239,7 +274,7 @@ def main():
         except RuntimeError as error:
             # Non bloquant : migrations et cron sont en place, le passage de 05:25 réessaiera.
             print("Avertissement sources ouvertes : " + str(error) + " (voir catalog_sync_runs)", flush=True)
-    print(sql("select jobname || ' : ' || schedule || ' ; actif=' || active from cron.job where jobname in ('globelink-daily-catalog','globelink-daily-catalog-media','globelink-daily-open-sources') order by jobname;"))
+    print(sql("select jobname || ' : ' || schedule || ' ; actif=' || active from cron.job where jobname in ('globelink-daily-catalog','globelink-daily-catalog-media','globelink-catalog-media-extra','globelink-daily-open-sources') order by jobname;"))
     print(sql("select 'Lieux OSM : ' || count(*) || ' ; photos stockées : ' || count(*) filter (where tags->>'catalog_image_status'='cached') from public.external_catalog_items where provider='openstreetmap';"))
     sample_path = sql("select tags->>'catalog_image_storage_path' from public.external_catalog_items where provider='openstreetmap' and tags->>'catalog_image_status'='cached' and coalesce(tags->>'catalog_image_storage_path','') <> '' limit 1;")
     if sample_path:

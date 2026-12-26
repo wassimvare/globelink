@@ -3,18 +3,30 @@
 #
 #   inspecter (par défaut) : récupère la branche, sauvegarde la base, puis
 #                            vérifie l'installation SANS RIEN MODIFIER.
-#   installer              : même chose, puis installe (--zero-cost).
+#   installer              : même chose, puis installe (--zero-cost, et --photos
+#                            si la version récupérée le propose).
 #
 # Usage, sur le Raspberry :
-#   curl -fsSL https://raw.githubusercontent.com/wassimvare/globelink/feature/zero-cost-search/scripts/raspberry-zero-cout.sh -o /tmp/gl.sh && bash /tmp/gl.sh
+#   curl -fsSL https://raw.githubusercontent.com/wassimvare/globelink/main/scripts/raspberry-zero-cout.sh -o /tmp/gl.sh && bash /tmp/gl.sh
 #   bash /tmp/gl.sh installer
+#   GLOBELINK_BRANCHE=feature/activites-photos bash /tmp/gl.sh installer
 # (le script est téléchargé dans un fichier, pas envoyé à bash par un tube :
 #  sudo et les outils appelés peuvent ainsi lire le clavier sans problème)
 
 set -euo pipefail
 
+# Le script change de branche pendant son exécution : il se relance d'abord
+# depuis une copie temporaire, pour que bash ne lise pas un fichier modifié.
+if [ -z "${GL_COPIE:-}" ]; then
+  COPIE="$(mktemp /tmp/globelink-install.XXXXXX.sh)"
+  cp "$0" "$COPIE"
+  GL_COPIE=1 exec bash "$COPIE" "$@"
+fi
+
 MODE="${1:-inspecter}"
-BRANCHE="feature/zero-cost-search"
+# Branche installée : main par défaut (version en production). Pour tester une
+# branche : GLOBELINK_BRANCHE=feature/activites-photos bash scripts/raspberry-zero-cout.sh installer
+BRANCHE="${GLOBELINK_BRANCHE:-main}"
 DEPOT="https://github.com/wassimvare/globelink"
 DOSSIER="$HOME/globelink"
 URL_PUBLIQUE="https://raspberrypi.tailaa3fb6.ts.net"
@@ -78,6 +90,12 @@ if [ "$MODE" = "inspecter" ]; then
 fi
 
 etape "Installation zéro coût"
-sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --db-container "$BASE" --zero-cost \
+OPTIONS=(--zero-cost)
+# Photos d'activités : seulement si la version récupérée sait les installer.
+if grep -q -- '"--photos"' scripts/setup-catalog-selfhost.py; then
+  OPTIONS+=(--photos)
+fi
+echo "Options : ${OPTIONS[*]}"
+sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --db-container "$BASE" "${OPTIONS[@]}" \
   || arret "l'installation s'est arrêtée. La sauvegarde est dans $SAUVEGARDE."
 printf '\nINSTALLATION TERMINÉE.\nSauvegarde : %s\nRapport : %s\n' "$SAUVEGARDE" "$RAPPORT"

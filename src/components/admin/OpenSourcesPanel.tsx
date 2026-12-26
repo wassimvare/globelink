@@ -18,6 +18,7 @@ import {
   adminUpsertRssFeed,
 } from "@/lib/admin.functions";
 import {
+  DATATOURISME_KEY_URL,
   MET_TERMS_URL,
   OPEN_SOURCES,
   type OpenSourceName,
@@ -42,6 +43,7 @@ type SettingRow = {
   contact: string;
   languages: string[] | null;
   terms_accepted_at: string | null;
+  store_photos?: boolean;
   last_run_at: string | null;
   last_status: string | null;
   last_error: string | null;
@@ -59,7 +61,12 @@ type FeedRow = {
   last_status: string | null;
   last_error: string | null;
 };
-type SourcesData = { schemaReady: boolean; settings: SettingRow[]; feeds: FeedRow[] };
+type SourcesData = {
+  schemaReady: boolean;
+  datatourismeKeyConfigured?: boolean;
+  settings: SettingRow[];
+  feeds: FeedRow[];
+};
 
 const STATUS_LABEL: Record<string, string> = {
   success: "OK",
@@ -69,7 +76,15 @@ const STATUS_LABEL: Record<string, string> = {
   running: "En cours",
 };
 
-function SourceCard({ row, onSaved }: { row: SettingRow; onSaved: () => void }) {
+function SourceCard({
+  row,
+  onSaved,
+  keyConfigured = false,
+}: {
+  row: SettingRow;
+  onSaved: () => void;
+  keyConfigured?: boolean;
+}) {
   const source = row.source as OpenSourceName;
   const info = SOURCE_INFO[source];
   const update = useServerFn(adminUpdateOpenSource);
@@ -77,6 +92,7 @@ function SourceCard({ row, onSaved }: { row: SettingRow; onSaved: () => void }) 
   const [quota, setQuota] = useState(String(row.per_run_quota));
   const [contact, setContact] = useState(row.contact);
   const [acceptTerms, setAcceptTerms] = useState(Boolean(row.terms_accepted_at));
+  const [storePhotos, setStorePhotos] = useState(Boolean(row.store_photos));
   const save = useMutation({
     mutationFn: () =>
       update({
@@ -86,6 +102,7 @@ function SourceCard({ row, onSaved }: { row: SettingRow; onSaved: () => void }) 
           perRunQuota: Number(quota),
           contact,
           acceptTerms,
+          storePhotos,
           languages: row.languages ?? undefined,
         },
       }),
@@ -96,6 +113,7 @@ function SourceCard({ row, onSaved }: { row: SettingRow; onSaved: () => void }) 
     onError: (error: any) => toast.error(error.message),
   });
   const isMet = source === "met_norway";
+  const isDatatourisme = source === "datatourisme";
   const usesContact = isMet || source === "wikivoyage" || source === "wikidata";
 
   return (
@@ -124,7 +142,7 @@ function SourceCard({ row, onSaved }: { row: SettingRow; onSaved: () => void }) 
           checked={enabled}
           onCheckedChange={setEnabled}
           aria-label={`Activer ${info.label}`}
-          disabled={isMet && !acceptTerms}
+          disabled={(isMet && !acceptTerms) || (isDatatourisme && !keyConfigured)}
         />
       </div>
 
@@ -183,6 +201,43 @@ function SourceCard({ row, onSaved }: { row: SettingRow; onSaved: () => void }) 
               Acceptées le {new Date(row.terms_accepted_at).toLocaleString()}
             </p>
           )}
+        </div>
+      )}
+
+      {isDatatourisme && (
+        <div className="mt-2 space-y-2 rounded-lg border border-border bg-secondary/40 p-2 text-xs">
+          <p>
+            Clé API :{" "}
+            {keyConfigured ? (
+              <Badge variant="secondary">configurée dans le coffre</Badge>
+            ) : (
+              <>
+                <Badge variant="outline">absente</Badge>{" "}
+                <a
+                  href={DATATOURISME_KEY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  demander une clé gratuite
+                </a>
+                , puis la ranger sur le Raspberry (docs/activites-photos.md).
+              </>
+            )}
+          </p>
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={storePhotos}
+              onChange={(event) => setStorePhotos(event.target.checked)}
+            />
+            <span>
+              Copier dans le stockage les photos dont la fiche déclare des droits ouverts (Licence
+              Ouverte, CC0, CC BY, CC BY-SA, domaine public), avec leur crédit. Les autres photos ne
+              sont jamais utilisées.
+            </span>
+          </label>
         </div>
       )}
 
@@ -264,9 +319,9 @@ export function OpenSourcesPanel({ areas, runs }: { areas: Area[]; runs: Run[] }
         <div>
           <h2 className="font-display text-xl">Sources ouvertes</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Wikivoyage, Wikidata, OpenStreetMap, météo et flux RSS : API ouvertes uniquement, robot
-            identifié, quotas réduits pour le Raspberry Pi. Chaque fiche garde sa source et sa
-            licence.
+            Wikivoyage, Wikidata, OpenStreetMap, DATAtourisme, météo et flux RSS : API ouvertes
+            uniquement, robot identifié, quotas réduits pour le Raspberry Pi. Chaque fiche garde sa
+            source et sa licence.
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -307,8 +362,11 @@ export function OpenSourcesPanel({ areas, runs }: { areas: Area[]; runs: Run[] }
                   row.per_run_quota,
                   row.contact,
                   row.terms_accepted_at,
+                  row.store_photos,
+                  data.datatourismeKeyConfigured,
                 ].join("|")}
                 row={row}
+                keyConfigured={Boolean(data.datatourismeKeyConfigured)}
                 onSaved={refresh}
               />
             ))}

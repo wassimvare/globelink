@@ -31,10 +31,43 @@ describe("catalogItemAttribution", () => {
       },
     });
     expect(attribution.image).toEqual({
+      source: "Wikimedia Commons",
       license: "CC BY-SA 3.0",
       licenseUrl: null,
       author: "Jane Doe",
       sourceUrl: "https://commons.wikimedia.org/wiki/File:A.jpg",
+    });
+  });
+
+  it("attribue les fiches DATAtourisme et signale un lieu OSM complété par DATAtourisme", () => {
+    const own = catalogItemAttribution({
+      provider: "datatourisme",
+      source_url: "https://data.datatourisme.fr/13/abc",
+      tags: {
+        datatourisme_publisher: "ONLYLYON Tourisme",
+        catalog_image_source: "datatourisme",
+        catalog_image_source_url: "https://data.datatourisme.fr/13/abc",
+        catalog_image_license: "Licence Ouverte 2.0",
+        catalog_image_attribution: "J. Martin",
+      },
+    });
+    expect(own).toMatchObject({
+      sourceLabel: "DATAtourisme",
+      author: "ONLYLYON Tourisme",
+      license: "Licence Ouverte 2.0",
+      licenseUrl: "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    });
+    expect(own.image).toMatchObject({ source: "DATAtourisme", author: "J. Martin" });
+
+    const merged = catalogItemAttribution({
+      provider: "openstreetmap",
+      tags: { datatourisme_uri: "https://data.datatourisme.fr/13/def" },
+    });
+    expect(merged.sourceLabel).toBe("OpenStreetMap");
+    expect(merged.enrichedBy).toMatchObject({
+      label: "DATAtourisme",
+      url: "https://data.datatourisme.fr/13/def",
+      license: "Licence Ouverte 2.0",
     });
   });
 

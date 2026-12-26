@@ -735,7 +735,7 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
     });
   try {
     const result = await runOpenSources(db, { settings });
-    const produced = result.imported + result.facts + result.guides + result.enriched;
+    const produced = result.imported + result.facts + result.guides + result.enriched + result.merged;
     const status = result.errors.length === 0 ? "success" : produced > 0 ? "partial" : "failed";
     await saveSourceStatuses(db, result);
     await db
@@ -744,7 +744,7 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
         finished_at: new Date().toISOString(),
         status,
         imported_count: result.imported,
-        updated_count: result.imported + result.enriched,
+        updated_count: result.imported + result.enriched + result.merged,
         skipped_count: result.skipped,
         errors: result.errors,
         metadata: {
@@ -755,6 +755,7 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
           enriched: result.enriched,
           hiddenDuplicates: result.hiddenDuplicates,
           feeds: result.feeds,
+          datatourismeMerged: result.merged,
         },
       })
       .eq("id", run.id);

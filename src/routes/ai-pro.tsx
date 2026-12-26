@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PlannerSourcePhoto, PlannerSourcePhotoCredit } from "@/components/PlannerSourcePhoto";
+import type { PlannerPhoto } from "@/lib/planner/trip-planner";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -57,7 +59,7 @@ const aiProSearch = z.object({
 });
 // AI_CONTEXT_LAYER_V1_PRO
 type BillingPlan = "monthly" | "annual";
-type Source = { title: string; url: string; snippet: string };
+type Source = { title: string; url: string; snippet: string; photo?: PlannerPhoto | null };
 type ThreadTurn = {
   id: string;
   role: "user" | "assistant";
@@ -619,16 +621,23 @@ function PremiumWorkspace({
                           <div className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Sources consultées</div>
                           <div className="grid gap-2 sm:grid-cols-2">
                             {turn.sources.slice(0, 6).map((source, index) => (
-                              <a key={`${source.url}-${index}`} href={source.url} target="_blank" rel="noreferrer" className="group rounded-xl border border-border/70 bg-background/55 p-3 transition hover:border-primary/30">
-                                <div className="flex items-start gap-2">
+                              <div key={`${source.url}-${index}`} className="group overflow-hidden rounded-xl border border-border/70 bg-background/55 transition hover:border-primary/30">
+                                <PlannerSourcePhoto photo={source.photo} title={source.title} />
+                                <a
+                                  href={source.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="flex items-start gap-2 p-3"
+                                >
                                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">{index + 1}</span>
                                   <div className="min-w-0 flex-1">
                                     <div className="line-clamp-1 text-xs font-semibold group-hover:text-primary">{source.title}</div>
                                     <div className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">{source.snippet}</div>
                                   </div>
                                   <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                </div>
-                              </a>
+                                </a>
+                                <PlannerSourcePhotoCredit photo={source.photo} />
+                              </div>
                             ))}
                           </div>
                         </div>
