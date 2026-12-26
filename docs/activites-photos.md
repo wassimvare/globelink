@@ -189,14 +189,53 @@ chercheur de photos, sur les vraies API Wikidata et Commons :
 L'ancien algorithme ne pouvait trouver une photo que pour les fiches avec
 identifiant.
 
-Résultats : voir la description de la pull request. Pendant le développement,
-l'adresse réseau partagée de l'environnement de test a été limitée par
-Wikimedia (code 429). Le Raspberry a sa propre adresse, et le module traite
-ce code comme une erreur temporaire (nouvel essai après 24 h).
+Résultat : **la mesure n'a pas pu être faite depuis l'environnement de
+développement.** Wikimedia (Wikidata, Commons, Wikivoyage) a répondu « 429,
+trop de requêtes » à son adresse réseau partagée pendant plus d'une heure (un
+essai toutes les 5 minutes, de 14:34 à 15:44 le 26/12/2026). Le script de mesure
+s'est arrêté poliment au lieu de forcer le débit.
 
-Overpass (`overpass-api.de`) coupait la connexion depuis l'environnement de
-test. Aucun lot OpenStreetMap réel n'a donc pu être mesuré : la première nuit
-sur le Raspberry donnera le chiffre réel, avec `catalog_photo_coverage()`.
+Avant cette limitation, un premier passage avait seulement eu le temps de
+traiter deux fiches d'Avignon :
+
+| Fiche | Avec identifiants | Sans identifiants |
+|---|---|---|
+| Place du Palais | photo trouvée (domaine public, auteur Greudin) | aucune correspondance sûre, pas de photo |
+| Pont Saint-Bénézet | photo trouvée (CC BY-SA 2.0 fr, auteur Chimigi) | non testé (429) |
+
+Deux fiches ne suffisent pas pour donner un pourcentage. Le Raspberry a sa
+propre adresse, et le module traite le code 429 comme une erreur temporaire
+(nouvel essai après 24 h).
+
+Overpass (`overpass-api.de`) coupait aussi la connexion depuis l'environnement
+de test : aucun lot OpenStreetMap réel n'a pu être mesuré.
+
+### Mesurer sur le Raspberry
+
+Notez le résultat de `catalog_photo_coverage()` juste avant l'installation,
+puis après quelques nuits. La colonne `with_photo` donne les fiches gagnées.
+Pour voir comment les photos ont été trouvées, et pourquoi les autres fiches
+n'en ont pas :
+
+```sql
+select tags ->> 'catalog_image_status' as statut,
+       coalesce(tags ->> 'catalog_image_method', tags ->> 'catalog_image_reason') as detail,
+       count(*)
+from public.external_catalog_items
+where tags ? 'catalog_image_attempted_at'
+group by 1, 2
+order by 3 desc;
+```
+
+Le statut `cached` indique une photo gagnée. Le détail précise alors la
+méthode : `commons-tag` (fichier Commons indiqué par la fiche),
+`wikidata-p18` (image de l'élément Wikidata, trouvé par identifiant ou par nom
+et coordonnées), `wikidata-category` (catégorie Commons de l'élément) ou
+`commons-geosearch` (recherche géographique vérifiée par le nom). Une photo
+DATAtourisme affiche `datatourisme`. `no-reusable-source` et
+`license-or-media-rejected` signalent des fiches sans photo libre sûre, qui
+seront retentées dans 30 jours ; `error` avec `temporary-error` signale une
+erreur réseau, retentée dans 24 h.
 
 ## Activer DATAtourisme
 
