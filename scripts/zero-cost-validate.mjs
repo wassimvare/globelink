@@ -152,7 +152,10 @@ if (STAGE >= 4) {
     "migration photos réversible et installée par le script du Raspberry",
     !!read(`supabase/migrations/${photos}.sql`) &&
       !!read(`supabase/rollback/${photos}.down.sql`) &&
-      setup.includes(`${photos}.sql`),
+      setup.includes(`${photos}.sql`) &&
+      // Un nouveau passage du script ne doit pas réinstaller l'ancienne file de photos.
+      setup.includes("catalog_photo_coverage()") &&
+      setup.includes("drop function if exists public.get_catalog_media_candidates(integer)"),
   );
   const photoMigration = read(`supabase/migrations/${photos}.sql`) ?? "";
   check(

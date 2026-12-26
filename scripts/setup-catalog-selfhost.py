@@ -166,6 +166,12 @@ def main():
         raise RuntimeError("Tables du catalogue absentes : terminer d'abord la migration de GlobeLink.")
     print(f"Base : {db['Name'].lstrip('/')} ; fonctions : {edge['Name'].lstrip('/')}", flush=True)
     print("Catalogue existant et volume persistant détectés.", flush=True)
+    # Les anciennes migrations photo sont réappliquées à chaque passage. Une fois
+    # les photos d'activités installées, il faut réappliquer aussi les nouvelles,
+    # sinon la file de photos reviendrait à l'ancienne version (ou échouerait).
+    if not args.photos and sql("select to_regprocedure('public.catalog_photo_coverage()') is not null;") == "t":
+        args.photos = True
+        print("Photos d'activités déjà installées : leurs migrations seront réappliquées.", flush=True)
     if args.check_only:
         print("Inspection terminée, aucune modification.")
         return
@@ -206,7 +212,13 @@ def main():
 
     sql("create extension if not exists pg_cron with schema pg_catalog; create extension if not exists pg_net with schema extensions; create extension if not exists supabase_vault with schema vault;")
     migrations = ROOT / "supabase/migrations"
-    statements = (migrations / "20260905081916_catalog_local_first_media_cache.sql").read_text()
+    statements = ""
+    if args.photos:
+        # La file de photos d'activités a d'autres colonnes que l'ancienne : la
+        # retirer d'abord (dans la même transaction) pour que les anciennes
+        # migrations puissent la recréer, avant que les nouvelles la remplacent.
+        statements += "drop function if exists public.get_catalog_media_candidates(integer);\n"
+    statements += (migrations / "20260905081916_catalog_local_first_media_cache.sql").read_text()
     statements += "\n" + (migrations / "20260922164514_catalog_self_hosted_runtime.sql").read_text()
     # Secret et adresse publique lisibles depuis le coffre : certaines versions
     # d'Edge Runtime n'embarquent pas catalog-runtime.json avec les fonctions.
