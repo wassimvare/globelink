@@ -80,15 +80,40 @@ def public_origin(value):
     return value.rstrip("/")
 
 
-def request(url, headers, body):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+def _masked_body(error, headers):
     try:
-        with urllib.request.urlopen(req, timeout=150) as response:
-            return json.load(response)
-    except urllib.error.HTTPError as error:
-        raise RuntimeError(f"Fonction inaccessible : HTTP {error.code}. Vérifier le routage et les journaux Edge Functions dans Coolify.") from None
-    except (urllib.error.URLError, TimeoutError):
-        raise RuntimeError("Fonction injoignable ou délai dépassé ; vérifier le tunnel et les journaux Coolify.") from None
+        text = error.read(300).decode(errors="replace")
+    except Exception:  # noqa: BLE001 - message d'erreur seulement
+        return ""
+    for value in headers.values():
+        if value and len(value) >= 8:
+            text = text.replace(value, "«masqué»")
+    return text.strip()
+
+
+def request(url, headers, body, wait_seconds=0):
+    """POST JSON. Avec wait_seconds, patiente tant que la passerelle répond
+    502/503/504 ou que le service est injoignable (redémarrage en cours)."""
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=150) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            detail = _masked_body(error, headers)
+            if error.code in (502, 503, 504) and time.monotonic() < deadline:
+                time.sleep(5)
+                continue
+            message = f"Fonction inaccessible : HTTP {error.code}"
+            if detail:
+                message += f" ({detail})"
+            raise RuntimeError(message + ". Vérifier le routage et les journaux Edge Functions dans Coolify.") from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if time.monotonic() < deadline:
+                time.sleep(5)
+                continue
+            raise RuntimeError("Fonction injoignable ou délai dépassé ; vérifier le tunnel et les journaux Coolify.") from None
 
 
 def main():
@@ -190,8 +215,10 @@ def main():
     if key.startswith("eyJ"):
         headers["Authorization"] = "Bearer " + key
     # A small photo batch verifies the actual worker/database/storage path before the long sync.
-    time.sleep(3)
-    photo = request(args.public_url + "/functions/v1/cache-catalog-media", headers, {"limit": 5})
+    # Sur un Raspberry Pi, le redémarrage d'Edge Runtime peut prendre plus d'une minute.
+    print("Attente du redémarrage des fonctions (jusqu'à 2 minutes)…", flush=True)
+    time.sleep(5)
+    photo = request(args.public_url + "/functions/v1/cache-catalog-media", headers, {"limit": 5}, wait_seconds=120)
     print("Premier lot photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed")}), flush=True)
     print("Remplissage du catalogue en cours…", flush=True)
     sync = request(args.public_url + "/functions/v1/sync-travel-catalog", headers, {"triggerSource": "self-hosted-setup"})
