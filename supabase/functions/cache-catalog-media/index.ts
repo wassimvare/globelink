@@ -223,5 +223,5 @@ Deno.serve(async (req) => {
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  return new Response(JSON.stringify({ ok: failed === 0 || cached > 0 || rateLimited, rateLimited, processed, remaining: candidates.length - processed, cached, skipped, failed, methods, errors: errors.slice(0, 20), googlePlacesStored: false }), { status: failed > 0 && cached === 0 ? 502 : 200, headers: HEADERS });
+  return new Response(JSON.stringify({ ok: failed === 0 || cached > 0 || rateLimited, rateLimited, processed, remaining: candidates.length - processed, cached, skipped, failed, methods, errors: errors.slice(0, 20), googlePlacesStored: false }), { status: failed > 0 && cached === 0 && !rateLimited ? 502 : 200, headers: HEADERS });
 });

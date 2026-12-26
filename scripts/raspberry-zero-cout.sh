@@ -3,7 +3,8 @@
 #
 #   inspecter (par défaut) : récupère la branche, sauvegarde la base, puis
 #                            vérifie l'installation SANS RIEN MODIFIER.
-#   installer              : même chose, puis installe (--zero-cost).
+#   installer              : même chose, puis installe (--zero-cost, et --photos
+#                            si la version récupérée le propose).
 #
 # Usage, sur le Raspberry :
 #   curl -fsSL https://raw.githubusercontent.com/wassimvare/globelink/main/scripts/raspberry-zero-cout.sh -o /tmp/gl.sh && bash /tmp/gl.sh
@@ -89,6 +90,12 @@ if [ "$MODE" = "inspecter" ]; then
 fi
 
 etape "Installation zéro coût"
-sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --db-container "$BASE" --zero-cost \
+OPTIONS=(--zero-cost)
+# Photos d'activités : seulement si la version récupérée sait les installer.
+if grep -q -- '"--photos"' scripts/setup-catalog-selfhost.py; then
+  OPTIONS+=(--photos)
+fi
+echo "Options : ${OPTIONS[*]}"
+sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --db-container "$BASE" "${OPTIONS[@]}" \
   || arret "l'installation s'est arrêtée. La sauvegarde est dans $SAUVEGARDE."
 printf '\nINSTALLATION TERMINÉE.\nSauvegarde : %s\nRapport : %s\n' "$SAUVEGARDE" "$RAPPORT"
