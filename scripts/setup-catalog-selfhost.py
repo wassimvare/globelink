@@ -200,6 +200,7 @@ def main():
     # Secret et adresse publique lisibles depuis le coffre : certaines versions
     # d'Edge Runtime n'embarquent pas catalog-runtime.json avec les fonctions.
     statements += "\n" + (migrations / "20261221120000_catalog_runtime_from_vault.sql").read_text()
+    statements += "\n" + (migrations / "20261226120000_catalog_media_retry_blocked_host.sql").read_text()
     statements += "\nselect public.configure_catalog_daily_cron(" + ",".join(map(sql_literal, [internal, key, secret])) + ");"
     statements += "\nselect public.configure_catalog_media_daily_cron();"
     statements += "\nselect public.set_catalog_public_url(" + sql_literal(args.public_url) + ");"

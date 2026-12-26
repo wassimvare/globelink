@@ -123,13 +123,19 @@ async function commonsInfo(fileName: string) {
   if (!isAllowedLicense(license)) return null;
   const imageUrl = clean(info.thumburl ?? info.url, 2500);
   const parsed = new URL(imageUrl);
-  if (parsed.protocol !== "https:" || parsed.hostname !== "upload.wikimedia.org") throw new Error("blocked-image-host");
+  if (!isCommonsImageUrl(parsed)) throw new Error("blocked-image-host");
   const contentType = mime(info.thumbmime ?? info.mime);
   if (!contentType) return null;
   const sourcePageUrl = clean(info.descriptionurl, 2500) || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(fileName)}`;
   const licenseUrl = clean(meta(metadata, "LicenseUrl"), 2500) || null;
   const attribution = decodeHtml(meta(metadata, "Artist")) || decodeHtml(meta(metadata, "Credit")) || "Wikimedia Commons";
   return { fileName, imageUrl: parsed.toString(), contentType, sourcePageUrl, license, licenseUrl, attribution: clean(attribution, 600) };
+}
+// Hôtes d'images Wikimedia autorisés (liste blanche exacte). Wikimedia sert
+// désormais les miniatures depuis thumb.wikimedia.org en plus d'upload.
+const COMMONS_IMAGE_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
+function isCommonsImageUrl(url: URL) {
+  return url.protocol === "https:" && !url.username && !url.password && !url.port && COMMONS_IMAGE_HOSTS.has(url.hostname);
 }
 async function sha(value: string) {
   const bytes = new TextEncoder().encode(value);
@@ -138,7 +144,7 @@ async function sha(value: string) {
 }
 async function download(url: string, fallbackMime: "image/jpeg" | "image/png" | "image/webp") {
   const parsed = new URL(url);
-  if (parsed.protocol !== "https:" || parsed.hostname !== "upload.wikimedia.org") throw new Error("blocked-image-host");
+  if (!isCommonsImageUrl(parsed)) throw new Error("blocked-image-host");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 14000);
   try {

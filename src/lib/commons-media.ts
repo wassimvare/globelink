@@ -14,6 +14,10 @@
 export const COMMONS_USER_AGENT =
   "GlobeLink/12.1 (+https://github.com/wassimvare/globelink; catalogue de voyage)";
 
+// Hôtes d'images Wikimedia autorisés (liste blanche exacte) : les miniatures
+// sont aussi servies depuis thumb.wikimedia.org.
+export const COMMONS_IMAGE_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
+
 export type CommonsAttribution = { label: string; url?: string | null };
 
 export type CommonsImage = {
@@ -166,7 +170,7 @@ export function commonsImageFromPage(page: AnyRecord | undefined | null): Common
   const license = meta("LicenseShortName", 80) || meta("UsageTerms", 120);
   if (!license || !isFreeCommonsLicense(license, metadata)) return null;
   const url = safeHttps(info.thumburl) ?? safeHttps(info.url);
-  if (!url || new URL(url).hostname !== "upload.wikimedia.org") return null;
+  if (!url || !COMMONS_IMAGE_HOSTS.has(new URL(url).hostname)) return null;
   const fileTitle = cleanText(page.title, 320).replace(/^(File|Fichier):/i, "");
   const descriptionUrl =
     safeHttps(info.descriptionurl) ??

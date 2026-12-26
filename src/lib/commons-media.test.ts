@@ -71,6 +71,27 @@ describe("Wikimedia Commons media", () => {
     expect(commonsImageFromPage({ title: "File:x.jpg", missing: "" })).toBeNull();
   });
 
+  it("accepte les miniatures servies depuis thumb.wikimedia.org", () => {
+    const thumb = page("CC BY-SA 4.0");
+    (thumb.imageinfo[0] as Record<string, unknown>).thumburl =
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Torre_de_Bel%C3%A9m.jpg/1280px-Torre_de_Bel%C3%A9m.jpg";
+    expect(commonsImageFromPage(thumb)?.url).toMatch(/^https:\/\/thumb\.wikimedia\.org\//);
+  });
+
+  it("n'accepte que les hôtes Wikimedia exacts", () => {
+    for (const host of [
+      "thumb.wikimedia.org.evil.com",
+      "evilwikimedia.org",
+      "wikimedia.org",
+      "maps.wikimedia.org",
+    ]) {
+      const other = page("CC0");
+      (other.imageinfo[0] as Record<string, unknown>).thumburl = `https://${host}/x.jpg`;
+      (other.imageinfo[0] as Record<string, unknown>).url = `https://${host}/x.jpg`;
+      expect(commonsImageFromPage(other), host).toBeNull();
+    }
+  });
+
   it("résout via Wikidata P18 puis Commons, sans autre fournisseur", async () => {
     const calls: string[] = [];
     const fetcher: JsonFetcher = async (url) => {
