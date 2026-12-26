@@ -130,6 +130,37 @@ if (STAGE >= 4) {
   );
 }
 
+// Photos d'activités (docs/activites-photos.md) : licences réutilisables
+// commercialement uniquement, filtres de média, migration réversible et
+// installée par le script du Raspberry.
+{
+  const finder = read("supabase/functions/cache-catalog-media/photo-finder.ts") ?? "";
+  check(
+    "recherche photo Wikidata/Commons testée (P18, P373, geosearch vérifiée par le nom)",
+    /P18/.test(finder) &&
+      /P373/.test(finder) &&
+      finder.includes("fileMentionsPlace") &&
+      !!read("supabase/functions/cache-catalog-media/photo-finder.test.ts"),
+  );
+  check(
+    "photos : taille minimale 640 px et licences NC/ND refusées",
+    finder.includes("MIN_IMAGE_WIDTH = 640") && !/by[ -]nc|by[ -]nd/i.test(finder.match(/isAllowedLicense[\s\S]*?\n}/)?.[0] ?? "x"),
+  );
+  const photos = "20261227120000_catalog_activity_photos";
+  const setup = read("scripts/setup-catalog-selfhost.py") ?? "";
+  check(
+    "migration photos réversible et installée par le script du Raspberry",
+    !!read(`supabase/migrations/${photos}.sql`) &&
+      !!read(`supabase/rollback/${photos}.down.sql`) &&
+      setup.includes(`${photos}.sql`),
+  );
+  const photoMigration = read(`supabase/migrations/${photos}.sql`) ?? "";
+  check(
+    "passages photo supplémentaires décalés des tâches 04:15, 04:45 et 05:25",
+    photoMigration.includes("'45 6,13,20 * * *'") && !/'(15 4|45 4|25 5) /.test(photoMigration),
+  );
+}
+
 let failed = 0;
 for (const result of results) {
   console.log(

@@ -27,6 +27,10 @@ ZERO_COST_MIGRATIONS = (
     "20261216120000_zero_cost_search_engine.sql",
     "20261217120000_zero_cost_open_sources.sql",
 )
+# Photos libres pour les activités (Wikidata/Commons) et connecteur DATAtourisme.
+PHOTO_MIGRATIONS = (
+    "20261227120000_catalog_activity_photos.sql",
+)
 
 
 def run(args, data=None):
@@ -123,6 +127,7 @@ def main():
     parser.add_argument("--functions-container")
     parser.add_argument("--check-only", action="store_true", help="Inspection locale, aucune modification")
     parser.add_argument("--zero-cost", action="store_true", help="Appliquer aussi la recherche GlobeLink et les sources ouvertes (sauvegarde complète avant)")
+    parser.add_argument("--photos", action="store_true", help="Appliquer aussi les photos d'activités et DATAtourisme (sauvegarde complète avant)")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise RuntimeError("Relancer avec sudo pour accéder aux volumes Docker.")
@@ -167,7 +172,7 @@ def main():
             shutil.copytree(target / name, backup / name)
     schema = run(["docker", "exec", "-u", "postgres", db["Id"], "pg_dump", "-U", "postgres", "-d", db_name, "--schema-only", "--schema=public"])
     (backup / "public-schema.sql").write_text(schema)
-    if args.zero_cost:
+    if args.zero_cost or args.photos:
         # Sauvegarde complète (schéma + données) du schéma public avant les nouvelles migrations.
         dump = "/tmp/globelink-before-zero-cost.dump"
         run(["docker", "exec", "-u", "postgres", db["Id"], "pg_dump", "-U", "postgres", "-d", db_name, "-Fc", "--schema=public", "-f", dump])
@@ -208,6 +213,10 @@ def main():
         for name in ZERO_COST_MIGRATIONS:
             statements += "\n" + (migrations / name).read_text()
         statements += "\nselect public.configure_catalog_open_sources_cron('25 5 * * *');"
+    if args.photos:
+        for name in PHOTO_MIGRATIONS:
+            statements += "\n" + (migrations / name).read_text()
+        statements += "\nselect public.configure_catalog_media_extra_cron('45 6,13,20 * * *');"
     statements += "\nnotify pgrst, 'reload schema';"
     sql("begin;\n" + statements + "\ncommit;")
     run(["docker", "restart", edge["Id"]])
@@ -239,7 +248,7 @@ def main():
         except RuntimeError as error:
             # Non bloquant : migrations et cron sont en place, le passage de 05:25 réessaiera.
             print("Avertissement sources ouvertes : " + str(error) + " (voir catalog_sync_runs)", flush=True)
-    print(sql("select jobname || ' : ' || schedule || ' ; actif=' || active from cron.job where jobname in ('globelink-daily-catalog','globelink-daily-catalog-media','globelink-daily-open-sources') order by jobname;"))
+    print(sql("select jobname || ' : ' || schedule || ' ; actif=' || active from cron.job where jobname in ('globelink-daily-catalog','globelink-daily-catalog-media','globelink-catalog-media-extra','globelink-daily-open-sources') order by jobname;"))
     print(sql("select 'Lieux OSM : ' || count(*) || ' ; photos stockées : ' || count(*) filter (where tags->>'catalog_image_status'='cached') from public.external_catalog_items where provider='openstreetmap';"))
     sample_path = sql("select tags->>'catalog_image_storage_path' from public.external_catalog_items where provider='openstreetmap' and tags->>'catalog_image_status'='cached' and coalesce(tags->>'catalog_image_storage_path','') <> '' limit 1;")
     if sample_path:
