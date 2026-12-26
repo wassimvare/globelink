@@ -271,6 +271,19 @@ Pour changer la clé, relancez la même commande.
 Toutes les commandes se lancent **sur le Raspberry**, depuis une copie à jour
 de la branche (ou de `main` une fois la pull request fusionnée par vous).
 
+### Méthode guidée (recommandée)
+
+Récupération de la branche, sauvegarde, vérification puis installation en une
+commande (mot de passe sudo demandé) :
+
+```bash
+cd ~/globelink && git fetch origin feature/activites-photos && git checkout -B feature/activites-photos origin/feature/activites-photos && GLOBELINK_BRANCHE=feature/activites-photos bash scripts/raspberry-zero-cout.sh installer
+```
+
+Sans `GLOBELINK_BRANCHE`, le script installe `main` (la version en production).
+
+### Méthode manuelle
+
 ### 1. Récupérer la branche
 
 ```bash

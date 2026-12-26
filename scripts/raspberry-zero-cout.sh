@@ -6,15 +6,26 @@
 #   installer              : même chose, puis installe (--zero-cost).
 #
 # Usage, sur le Raspberry :
-#   curl -fsSL https://raw.githubusercontent.com/wassimvare/globelink/feature/zero-cost-search/scripts/raspberry-zero-cout.sh -o /tmp/gl.sh && bash /tmp/gl.sh
+#   curl -fsSL https://raw.githubusercontent.com/wassimvare/globelink/main/scripts/raspberry-zero-cout.sh -o /tmp/gl.sh && bash /tmp/gl.sh
 #   bash /tmp/gl.sh installer
+#   GLOBELINK_BRANCHE=feature/activites-photos bash /tmp/gl.sh installer
 # (le script est téléchargé dans un fichier, pas envoyé à bash par un tube :
 #  sudo et les outils appelés peuvent ainsi lire le clavier sans problème)
 
 set -euo pipefail
 
+# Le script change de branche pendant son exécution : il se relance d'abord
+# depuis une copie temporaire, pour que bash ne lise pas un fichier modifié.
+if [ -z "${GL_COPIE:-}" ]; then
+  COPIE="$(mktemp /tmp/globelink-install.XXXXXX.sh)"
+  cp "$0" "$COPIE"
+  GL_COPIE=1 exec bash "$COPIE" "$@"
+fi
+
 MODE="${1:-inspecter}"
-BRANCHE="feature/zero-cost-search"
+# Branche installée : main par défaut (version en production). Pour tester une
+# branche : GLOBELINK_BRANCHE=feature/activites-photos bash scripts/raspberry-zero-cout.sh installer
+BRANCHE="${GLOBELINK_BRANCHE:-main}"
 DEPOT="https://github.com/wassimvare/globelink"
 DOSSIER="$HOME/globelink"
 URL_PUBLIQUE="https://raspberrypi.tailaa3fb6.ts.net"
