@@ -141,7 +141,11 @@ export async function answerGlobeLinkSearch(
     const sheet = await loadCitySheet(client, parsed.city, question.lang);
     const wantsPlan = intents.includes("trip_days") && question.days !== null;
     if (wantsPlan) {
-      const outline = await loadPlanOutline(client, query, parsed, question.days ?? 3, options.now);
+      const quota = await reserveSearchPlan(client, query);
+      const outline =
+        quota === "limit"
+          ? FREE_PLAN_LIMIT_REACHED
+          : await loadPlanOutline(client, query, parsed, question.days ?? 3, options.now);
       if (outline) parts.push(outline);
     }
     if (sheet) {
@@ -223,6 +227,30 @@ export function forQuestion(parsed: ParsedTravelQuery): ParsedTravelQuery {
     };
   }
   return { ...parsed, keywords: words.join(" ") };
+}
+
+const FREE_PLAN_LIMIT_REACHED =
+  "Tu as utilisé tes 3 programmes gratuits d'aujourd'hui. Reviens demain pour en préparer un nouveau. Les rubriques de la Fiche GlobeLink restent disponibles.";
+
+/**
+ * Compte un programme gratuit pour l'utilisateur connecté (3 par jour).
+ * « limit » si le quota du jour est atteint. Toute autre erreur (migration pas
+ * encore installée, base momentanément indisponible) laisse passer : le quota
+ * est une limite d'usage, pas une sécurité.
+ */
+async function reserveSearchPlan(client: SearchRpcClient, query: string): Promise<"ok" | "limit"> {
+  try {
+    const { error } = await client.rpc("reserve_free_ai_usage", {
+      p_feature: "search_plan",
+      p_mode: "plan",
+      p_query_chars: Math.min(query.length, 1000),
+    });
+    if (error && /AI_DAILY_LIMIT/.test(String((error as { message?: unknown }).message ?? error)))
+      return "limit";
+    return "ok";
+  } catch {
+    return "ok";
+  }
 }
 
 /** Programme du planificateur à règles ; null si le catalogue est indisponible. */

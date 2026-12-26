@@ -17,7 +17,11 @@ import {
 } from "@/lib/planner/trip-planner";
 import { mdText } from "./sheet-answer";
 
-export const SEARCH_PLAN_MAX_DAYS = 7;
+// Programme gratuit de la Recherche GlobeLink : limité en jours et en nombre
+// par jour (3 et 3, décision du propriétaire du 26/12/2026). Le compteur
+// quotidien est dans la base (reserve_free_ai_usage, fonctionnalité search_plan).
+export const SEARCH_PLAN_MAX_DAYS = 3;
+export const SEARCH_PLAN_DAILY_LIMIT = 3;
 
 function addDays(day: string, amount: number) {
   const date = new Date(`${day}T12:00:00Z`);

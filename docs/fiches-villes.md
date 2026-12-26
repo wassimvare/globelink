@@ -75,7 +75,7 @@ anglais :
 | Question | Rubriques utilisées |
 |---|---|
 | « que faire à X », « incontournables », *things to do* | Incontournables, Quartiers |
-| « X en N jours », « un week-end à X », *X in 2 days* | programme du planificateur à règles (7 jours au plus, sans prix), puis Se déplacer |
+| « X en N jours », « un week-end à X », *X in 2 days* | programme du planificateur à règles (3 jours au plus, 3 programmes par jour et par utilisateur, sans prix), puis Se déplacer |
 | « quand partir à X », « climat », *best time to visit* | Quand partir |
 | « c'est cher X ? », « quel budget », *is X expensive* | Budget |
 | « où dormir / loger », *where to stay* | Dormir, Quartiers |
@@ -276,6 +276,9 @@ bloquer « Aller » et « Circuler », et la recherche répond comme avant.
 - **Identifiants Wikidata** : parfois approximatifs (Lyon a reçu un élément
   sans page Wikivoyage anglaise lors des tests ; Bali correspond à la page
   « Ubud »).
-- **Programme « X en N jours »** : sept jours au plus dans la recherche, dates
+- **Programme « X en N jours »** : gratuit mais limité à 3 jours et à 3 programmes
+  par jour et par utilisateur (compteur `reserve_free_ai_usage`, fonctionnalité
+  `search_plan`, migration 20261230120000 ; modifiable dans cette migration et
+  dans `SEARCH_PLAN_MAX_DAYS`). Dates
   d'exemple à partir du lendemain, sans prix. Le programme complet, calé sur le
   carnet, reste dans GlobeLink+.

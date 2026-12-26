@@ -216,6 +216,8 @@ def main():
     statements += "\nnotify pgrst, 'reload schema';"
     if args.city_sheets:
         statements += "\n" + (migrations / CITY_SHEETS_MIGRATION).read_text()
+        # Programme gratuit « X en N jours » : 3 par jour et par utilisateur.
+        statements += "\n" + (migrations / "20261230120000_free_search_plan_quota.sql").read_text()
         statements += "\nselect public.configure_catalog_city_sheets_cron('55 5 * * *');"
         statements += "\nupdate public.catalog_city_sheet_settings set enabled = true where id;"
     sql("begin;\n" + statements + "\ncommit;")

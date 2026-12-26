@@ -146,7 +146,7 @@ function row(overrides: Partial<SearchCatalogRow>): SearchCatalogRow {
 }
 
 /** Faux PostgreSQL : catalogue de Lisbonne et fiche publiée de Lisbonne seulement. */
-function fakeClient(options: { sheets?: boolean } = {}) {
+function fakeClient(options: { sheets?: boolean; planQuota?: "ok" | "limit" | "missing" } = {}) {
   const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
   const activities = Array.from({ length: 8 }, (_, index) =>
     row({ title: `Musée ${index + 1}`, kind: "activity" }),
@@ -163,6 +163,16 @@ function fakeClient(options: { sheets?: boolean } = {}) {
   const client = {
     rpc: async (fn: string, args: Record<string, unknown>) => {
       calls.push({ fn, args });
+      if (fn === "reserve_free_ai_usage") {
+        if (options.planQuota === "limit")
+          return { data: null, error: { message: "AI_DAILY_LIMIT" } };
+        if (options.planQuota === "missing")
+          return {
+            data: null,
+            error: { message: "function reserve_free_ai_usage does not exist" },
+          };
+        return { data: 2, error: null };
+      }
       if (fn === "get_city_sheet") {
         if (options.sheets === false)
           return { data: null, error: { message: "function get_city_sheet does not exist" } };
@@ -181,7 +191,10 @@ function fakeClient(options: { sheets?: boolean } = {}) {
   return { client: client as unknown as SearchRpcClient, calls };
 }
 
-async function ask(question: string, options: { sheets?: boolean } = {}) {
+async function ask(
+  question: string,
+  options: { sheets?: boolean; planQuota?: "ok" | "limit" | "missing" } = {},
+) {
   const { client, calls } = fakeClient(options);
   const result = await answerGlobeLinkSearch(client, question, {
     now: NOW,
@@ -260,6 +273,31 @@ describe("questions courantes : réponses tirées des fiches", () => {
     expect(result.answer.indexOf("Programme indicatif")).toBeLessThan(
       result.answer.indexOf("Fiche GlobeLink"),
     );
+  });
+
+  it("programme gratuit : compté dans le quota du jour (search_plan)", async () => {
+    const { calls } = await ask("Lisbonne en 3 jours");
+    const reserve = calls.find((call) => call.fn === "reserve_free_ai_usage");
+    expect(reserve?.args).toMatchObject({ p_feature: "search_plan", p_mode: "plan" });
+  });
+
+  it("programme gratuit limité à 3 jours", async () => {
+    const { result } = await ask("Lisbonne en 6 jours");
+    expect(result.answer).toContain("Programme indicatif sur 3 jours");
+    expect(result.answer).not.toContain("Jour 4");
+    expect(result.answer).toContain("Seuls les 3 premiers jours");
+  });
+
+  it("quota du jour atteint : pas de programme, la fiche reste disponible", async () => {
+    const { result } = await ask("Lisbonne en 3 jours", { planQuota: "limit" });
+    expect(result.answer).toContain("tes 3 programmes gratuits d'aujourd'hui");
+    expect(result.answer).not.toContain("Programme indicatif");
+    expect(result.sheetSections).toEqual(["getting_around"]);
+  });
+
+  it("compteur pas encore installé : le programme reste servi", async () => {
+    const { result } = await ask("Lisbonne en 3 jours", { planQuota: "missing" });
+    expect(result.answer).toContain("Programme indicatif sur 3 jours");
   });
 
   it("mal formulée : « quoi faire a lisbone » trouve quand même Lisbonne", async () => {
