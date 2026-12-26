@@ -27,6 +27,11 @@ export class TemporaryFetchError extends Error {
   }
 }
 
+/** true si l'erreur temporaire signale une limite de débit du serveur distant. */
+export function isRateLimit(message: string): boolean {
+  return /-(429|503)$/.test(message) || message === "upstream-maxlag";
+}
+
 export type PhotoCandidate = {
   id: string;
   provider: string;

@@ -255,7 +255,7 @@ def main():
     print("Attente du redémarrage des fonctions (jusqu'à 2 minutes)…", flush=True)
     time.sleep(5)
     photo = request(args.public_url + "/functions/v1/cache-catalog-media", headers, {"limit": 5}, wait_seconds=120)
-    print("Premier lot photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed")}), flush=True)
+    print("Premier lot photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed", "rateLimited")}), flush=True)
     print("Remplissage du catalogue en cours…", flush=True)
     sync = request(args.public_url + "/functions/v1/sync-travel-catalog", headers, {"triggerSource": "self-hosted-setup"})
     if sync.get("ok") is not True:
@@ -263,7 +263,7 @@ def main():
     photo = request(args.public_url + "/functions/v1/cache-catalog-media", headers, {"limit": 20})
     if photo.get("ok") is not True:
         raise RuntimeError("Le remplissage photo n'a pas confirmé son succès ; consulter les journaux.")
-    print("Photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed")}), flush=True)
+    print("Photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed", "rateLimited")}), flush=True)
     if args.zero_cost:
         print("Sources ouvertes (Wikidata, Wikivoyage) : premier passage…", flush=True)
         try:

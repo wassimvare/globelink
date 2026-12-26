@@ -6,6 +6,7 @@ import {
   createFetchJson,
   datatourismePhoto,
   findCatalogPhoto,
+  isRateLimit,
   type PhotoCandidate,
   TemporaryFetchError,
 } from "./photo-finder.ts";
@@ -193,6 +194,7 @@ Deno.serve(async (req) => {
   const started = Date.now();
   let processed = 0;
   let cached = 0, skipped = 0, failed = 0;
+  let rateLimited = false;
   const errors: Json[] = [];
   const methods: Record<string, number> = {};
   for (const candidate of candidates) {
@@ -212,8 +214,14 @@ Deno.serve(async (req) => {
       // Panne réseau, 429, 5xx : nouvel essai sous 24 h (au lieu de 30 jours).
       const temporary = error instanceof TemporaryFetchError;
       try { await mark(candidate, "error", { catalog_image_error: message, catalog_image_reason: temporary ? "temporary-error" : "error" }); } catch { /* continue */ }
+      // Limite de débit (429, 503, maxlag) : on arrête le lot au lieu d'insister,
+      // pour ne pas faire bloquer l'adresse du Raspberry. Reprise à la prochaine tâche.
+      if (temporary && isRateLimit(message)) {
+        rateLimited = true;
+        break;
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  return new Response(JSON.stringify({ ok: failed === 0 || cached > 0, processed, remaining: candidates.length - processed, cached, skipped, failed, methods, errors: errors.slice(0, 20), googlePlacesStored: false }), { status: failed > 0 && cached === 0 ? 502 : 200, headers: HEADERS });
+  return new Response(JSON.stringify({ ok: failed === 0 || cached > 0 || rateLimited, rateLimited, processed, remaining: candidates.length - processed, cached, skipped, failed, methods, errors: errors.slice(0, 20), googlePlacesStored: false }), { status: failed > 0 && cached === 0 ? 502 : 200, headers: HEADERS });
 });

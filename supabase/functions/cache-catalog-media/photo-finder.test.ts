@@ -10,6 +10,7 @@ import {
   nameSimilarity,
   type PhotoCandidate,
   TemporaryFetchError,
+  isRateLimit,
 } from "./photo-finder.ts";
 
 type Json = Record<string, unknown>;
@@ -449,5 +450,26 @@ describe("photos DATAtourisme", () => {
     expect(
       datatourismePhoto({ ...tags, datatourisme_image_url: "http://static.example.fr/a.jpg" }),
     ).toBeNull();
+  });
+});
+
+describe("limite de débit", () => {
+  it("reconnaît les refus pour excès de requêtes", () => {
+    for (const message of [
+      "upstream-429",
+      "image-429",
+      "upstream-503",
+      "image-503",
+      "upstream-maxlag",
+    ])
+      expect(isRateLimit(message), message).toBe(true);
+    for (const message of [
+      "upstream-500",
+      "image-502",
+      "image-network",
+      "network-TypeError",
+      "image-404",
+    ])
+      expect(isRateLimit(message), message).toBe(false);
   });
 });
