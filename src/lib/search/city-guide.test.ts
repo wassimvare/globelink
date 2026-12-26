@@ -78,4 +78,16 @@ describe("résumé Markdown des infos pratiques", () => {
     );
     expect(cityGuideMarkdown(null)).toBe("");
   });
+
+  it("ignore les rubriques réservées aux fiches villes", () => {
+    const guide = parseCityGuide({
+      city: "Lisbonne",
+      facts: null,
+      guides: [
+        { lang: "fr", section: "intro", heading: "Lisbonne", body: "Présentation ".repeat(10) },
+        { lang: "fr", section: "get_around", heading: "Circuler", body: "Le tram 28 ".repeat(10) },
+      ],
+    });
+    expect(guide?.guides.map((entry) => entry.section)).toEqual(["get_around"]);
+  });
 });

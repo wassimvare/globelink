@@ -2,6 +2,7 @@
 // manuel, liste des fiches et masquage). Les fiches sont assemblées par règles
 // à partir des sources ouvertes déjà collectées ; aucune IA, aucun coût.
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { BookOpen, Eye, EyeOff, RefreshCw } from "lucide-react";
@@ -126,6 +127,16 @@ export function CitySheetsPanel() {
                     générée le {new Date(sheet.generated_at).toLocaleDateString()}
                   </span>
                   <span className="ml-auto flex items-center gap-1">
+                    {sheet.published && !sheet.admin_hidden && (
+                      <Link
+                        to="/villes/$slug"
+                        params={{ slug: sheet.slug }}
+                        search={{ lang: sheet.lang }}
+                        className="rounded-md px-2 py-1 text-primary hover:underline"
+                      >
+                        Voir
+                      </Link>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"

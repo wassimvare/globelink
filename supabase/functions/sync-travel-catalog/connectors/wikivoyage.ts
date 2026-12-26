@@ -548,8 +548,14 @@ export function wikivoyageRows(
     if (text.length < 40) return;
     guides.push({ section: key, heading, text, sourceUrl });
   };
+  // « Aller » et « Circuler » d'abord : ce sont les seules rubriques connues
+  // d'une base sans la migration des fiches villes.
+  for (const key of ["get_in", "get_around"] as const) {
+    const section = sections.get(key);
+    if (section) addGuide(key, section.heading, section.body, anchorUrl(section.heading));
+  }
   addGuide("intro", page.title, leadSection(page.wikitext), page.url);
-  for (const key of ["get_in", "get_around", "understand", "districts", "stay_safe"] as const) {
+  for (const key of ["understand", "districts", "stay_safe"] as const) {
     const section = sections.get(key);
     if (!section) continue;
     addGuide(key, section.heading, section.body, anchorUrl(section.heading));

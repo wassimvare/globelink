@@ -5,6 +5,13 @@ import { HelpCenter } from "@/components/HelpCenter";
 import { SupportConversations } from "@/components/SupportConversations";
 import { Button } from "@/components/ui/button";
 import { startGuidedTour } from "@/lib/guided-tour";
+import { z } from "zod";
+
+// « Signaler une erreur » (Fiche GlobeLink…) : objet et catégorie préremplis.
+const helpSearch = z.object({
+  sujet: z.string().max(160).optional(),
+  categorie: z.enum(["bug", "technical", "account", "safety", "feedback", "other"]).optional(),
+});
 
 export const Route = createFileRoute("/_authenticated/settings/help")({
   head: () => ({
@@ -13,10 +20,12 @@ export const Route = createFileRoute("/_authenticated/settings/help")({
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
+  validateSearch: (s) => helpSearch.parse(s),
   component: HelpSettingsPage,
 });
 
 function HelpSettingsPage() {
+  const { sujet, categorie } = Route.useSearch();
   return (
     <div className="min-h-screen bg-background pb-24">
       <AppHeader />
@@ -44,7 +53,7 @@ function HelpSettingsPage() {
           </div>
         </section>
         <SupportConversations />
-        <HelpCenter />
+        <HelpCenter initialSubject={sujet} initialCategory={categorie} />
       </main>
     </div>
   );

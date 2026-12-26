@@ -176,4 +176,22 @@ Villeneuve-lès-Avignon, de l'autre côté du Rhône.
     );
     expect(safety?.sourceUrl).toBe("https://fr.wikivoyage.org/wiki/Lisbonne#S%C3%A9curit%C3%A9");
   });
+
+  it("range « Aller » et « Circuler » avant les rubriques des fiches villes", () => {
+    const article = `Avignon est une ville du Vaucluse, célèbre pour son palais des Papes.
+== Comprendre ==
+Ancienne cité des papes au XIVe siècle, aujourd'hui ville de festival.
+== Aller ==
+La gare TGV relie Avignon à Paris en deux heures et quarante minutes environ.
+== Circuler ==
+Le centre historique se visite à pied ; des bus relient les remparts aux quartiers.
+`;
+    const { guides } = wikivoyageRows({ ...page, wikitext: article }, "fr", area);
+    expect(guides.map((guide) => guide.section)).toEqual([
+      "get_in",
+      "get_around",
+      "intro",
+      "understand",
+    ]);
+  });
 });

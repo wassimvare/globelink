@@ -23,6 +23,7 @@ import { useAuth } from "@/lib/auth-context";
 import { askGlobeLinkFree } from "@/lib/ai-free.functions";
 import { SearchResultCards } from "@/components/search/SearchResultCards";
 import { CityGuideCard } from "@/components/search/CityGuideCard";
+import { CitySheetLink } from "@/components/city-sheets/CitySheetLink";
 import type { CityGuide } from "@/lib/search/city-guide";
 import type { GlobeLinkSearchResult } from "@/lib/search/catalog-search";
 
@@ -56,6 +57,8 @@ type ChatTurn = {
   results?: GlobeLinkSearchResult[];
   understood?: string[];
   cityGuide?: CityGuide | null;
+  /** Fiche GlobeLink utilisée pour répondre (slug et ville seulement). */
+  citySheet?: { slug: string; city: string } | null;
 };
 
 function getFreeAiErrorMessage(error: unknown) {
@@ -120,6 +123,9 @@ function FreeAiPage() {
             results: data.results,
             understood: data.understood,
             cityGuide: data.cityGuide,
+            citySheet: data.citySheet
+              ? { slug: data.citySheet.slug, city: data.citySheet.city }
+              : null,
           } satisfies ChatTurn,
         ].slice(-12),
       );
@@ -226,7 +232,13 @@ function FreeAiPage() {
                         <ReactMarkdown>{turn.content}</ReactMarkdown>
                       </div>
                       <SearchResultCards results={turn.results ?? []} />
-                      <CityGuideCard guide={turn.cityGuide} />
+                      {turn.citySheet ? (
+                        <div className="mt-3">
+                          <CitySheetLink city={turn.citySheet.city} slug={turn.citySheet.slug} />
+                        </div>
+                      ) : (
+                        <CityGuideCard guide={turn.cityGuide} />
+                      )}
                       {turn.upgradeRecommended && (
                         <div className="mt-3 flex flex-col gap-2 rounded-xl border border-violet-400/20 bg-violet-500/[0.06] p-3 sm:flex-row sm:items-center sm:justify-between">
                           <p className="text-xs text-muted-foreground">Cette demande va plus loin qu’une recherche : GlobeLink+ peut construire un programme jour par jour et l’appliquer à ton carnet.</p>
