@@ -360,6 +360,15 @@ export async function runOpenSources(
               },
               { onConflict: "area_id,lang,section" },
             );
+            // Rubriques des fiches villes refusées par une base sans la migration
+            // 20261229120000 : ignorées, sans bloquer « Aller » et « Circuler ».
+            if (
+              error &&
+              guide.section !== "get_in" &&
+              guide.section !== "get_around" &&
+              /section_check/.test(error.message)
+            )
+              continue;
             if (error) throw new Error(error.message);
             result.guides += 1;
           }

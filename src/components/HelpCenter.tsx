@@ -117,12 +117,19 @@ const reportReasons = [
   "Autre violation des règles",
 ];
 
-export function HelpCenter() {
+export function HelpCenter({
+  initialSubject,
+  initialCategory,
+}: {
+  /** Objet prérempli (ex. « Signaler une erreur » depuis une Fiche GlobeLink). */
+  initialSubject?: string;
+  initialCategory?: SupportCategory;
+} = {}) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [faqQuery, setFaqQuery] = useState("");
-  const [supportCategory, setSupportCategory] = useState<SupportCategory>("bug");
-  const [supportSubject, setSupportSubject] = useState("");
+  const [supportCategory, setSupportCategory] = useState<SupportCategory>(initialCategory ?? "bug");
+  const [supportSubject, setSupportSubject] = useState(initialSubject?.slice(0, 160) ?? "");
   const [supportMessage, setSupportMessage] = useState("");
   const [sendingSupport, setSendingSupport] = useState(false);
   const [reportType, setReportType] = useState<ReportTargetType>("profile");

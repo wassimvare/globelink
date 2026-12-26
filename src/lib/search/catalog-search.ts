@@ -66,7 +66,7 @@ export type CatalogSearchOutcome = {
 
 export type SearchRpcClient = {
   rpc: (
-    fn: "search_catalog" | "get_area_guide",
+    fn: "search_catalog" | "get_area_guide" | "get_city_sheet",
     args: Record<string, unknown>,
   ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
 };
