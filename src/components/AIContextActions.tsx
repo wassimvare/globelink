@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Crown, Sparkles } from "lucide-react";
+import { Crown, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AI_OFFERS } from "@/features/ai/ai-offers";
 
@@ -26,8 +26,8 @@ export function AIContextActions({
   proPrompt,
   proMode = "research",
   tripId,
-  freeLabel = "Demander à GlobeLink",
-  proLabel = "Approfondir avec IA+",
+  freeLabel = "Chercher avec GlobeLink",
+  proLabel = "Approfondir avec GlobeLink+",
   className = "",
   compact = false,
   dark = false,
@@ -54,7 +54,7 @@ export function AIContextActions({
               prompt: freePrompt,
             }}
           >
-            <Sparkles className="mr-2 h-4 w-4" /> {freeLabel}
+            <Search className="mr-2 h-4 w-4" /> {freeLabel}
           </Link>
         </Button>
       )}

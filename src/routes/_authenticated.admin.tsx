@@ -41,6 +41,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { OpenSourcesPanel } from "@/components/admin/OpenSourcesPanel";
 import { toast } from "sonner";
 import {
   Shield,
@@ -141,7 +142,7 @@ function AdminPage() {
           </TabsTrigger>
           <TabsTrigger value="places">
             <MapPin className="mr-2 h-4 w-4" />
-            Lieux IA
+            Lieux à valider
           </TabsTrigger>
           <TabsTrigger value="catalog">
             <Database className="mr-2 h-4 w-4" />
@@ -966,7 +967,8 @@ const AI_RECOMMENDATION_CONFIG = {
   },
   manual_review: {
     label: "Vérifier manuellement",
-    description: "L'IA n'a pas assez d'éléments fiables pour conseiller une validation directe.",
+    description:
+      "L'analyse automatique n'a pas assez d'éléments fiables pour conseiller une validation directe.",
     className: "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200",
     icon: ShieldAlert,
   },
@@ -996,6 +998,15 @@ function getAiRecommendation(place: any): AiRecommendation {
 
 const MODERATION_FLAG_LABELS: Record<string, string> = {
   analyse_auto_locale: "Analyse automatique locale",
+  analyse_regles: "Analyse par règles",
+  coordonnees_incoherentes: "Coordonnées incohérentes",
+  coordonnees_nulles: "Coordonnées absentes (0,0)",
+  doublon_probable: "Doublon probable",
+  deja_au_catalogue: "Déjà au catalogue",
+  lien_suspect: "Lien suspect",
+  donnees_personnelles: "Données personnelles",
+  publicite_abusive: "Publicité possible",
+  texte_a_verifier: "Texte à vérifier",
   modele_ia_indisponible: "Analyse automatique locale",
   modele_ia_secours: "Analyse automatique locale",
   ville_trouvee: "Localité confirmée",
@@ -1012,9 +1023,9 @@ const MODERATION_FLAG_LABELS: Record<string, string> = {
   description_courte: "Description courte",
   photo_presente: "Photo présente",
   photo_absente: "Photo absente",
-  gemini_cle_invalide: "Clé Gemini invalide",
-  gemini_non_configure: "Gemini non configuré",
-  gemini_api_a_verifier: "API Gemini à vérifier",
+  gemini_cle_invalide: "Ancienne analyse (à relancer)",
+  gemini_non_configure: "Ancienne analyse (à relancer)",
+  gemini_api_a_verifier: "Ancienne analyse (à relancer)",
   contenu_illegal: "Contenu illégal possible",
   contenu_sexuel: "Contenu adulte possible",
   haine_violence: "Violence/haine possible",
@@ -1101,7 +1112,7 @@ function PlaceReviewsTab() {
         <div className="grid gap-3 lg:grid-cols-2">
           {data.map((place: any) => {
             const profile = Array.isArray(place.profiles) ? place.profiles[0] : place.profiles;
-            const mapsUrl = `https://www.google.com/maps?q=${place.lat},${place.lng}`;
+            const mapsUrl = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=17/${place.lat}/${place.lng}`;
             const recommendation = AI_RECOMMENDATION_CONFIG[getAiRecommendation(place)];
             const RecommendationIcon = recommendation.icon;
             return (
@@ -1131,7 +1142,7 @@ function PlaceReviewsTab() {
                 <div className={`mt-3 rounded-xl border p-3 ${recommendation.className}`}>
                   <p className="flex items-center gap-2 text-sm font-bold">
                     <RecommendationIcon className="h-4 w-4" />
-                    Recommandation IA : {recommendation.label}
+                    Recommandation automatique : {recommendation.label}
                   </p>
                   <p className="mt-1 text-xs opacity-90">{recommendation.description}</p>
                   <p className="mt-2 text-[11px] font-medium opacity-80">
@@ -1288,6 +1299,8 @@ function CatalogTab() {
     queryFn: () => listRuns(),
   });
 
+  const catalogRuns = (runs as any[]).filter((run) => (run.run_kind ?? "catalog") === "catalog");
+
   const remove = useMutation({
     mutationFn: (item: any) =>
       deleteItem({ data: { id: item.id, reason: "Supprimé depuis l’administration GlobeLink" } }),
@@ -1390,14 +1403,17 @@ function CatalogTab() {
             </Button>
           </div>
         </div>
-        {runs[0] && (
+        {catalogRuns[0] && (
           <div className="mt-4 rounded-xl border border-border bg-background/60 p-3 text-xs text-muted-foreground">
-            Dernier passage : {new Date(runs[0].started_at).toLocaleString()} · statut{" "}
-            <strong className="text-foreground">{runs[0].status}</strong> ·{" "}
-            {runs[0].imported_count ?? 0} éléments traités · {runs[0].areas_count ?? 0} zones
+            Dernier passage : {new Date(catalogRuns[0].started_at).toLocaleString()} · statut{" "}
+            <strong className="text-foreground">{catalogRuns[0].status}</strong> ·{" "}
+            {catalogRuns[0].imported_count ?? 0} éléments traités · {catalogRuns[0].areas_count ?? 0}{" "}
+            zones
           </div>
         )}
       </section>
+
+      <OpenSourcesPanel areas={areas as any[]} runs={runs as any[]} />
 
       <section className="surface-card rounded-2xl p-4">
         <h3 className="font-semibold">Zones surveillées</h3>
@@ -1485,6 +1501,13 @@ function CatalogTab() {
                   ? `Mise à jour ${new Date(area.last_synced_at).toLocaleString()}`
                   : "Jamais synchronisée"}
               </p>
+              {Object.keys(area.source_state ?? {}).length > 0 && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {Object.entries(area.source_state as Record<string, string>)
+                    .map(([source, at]) => `${source} ${new Date(at).toLocaleDateString()}`)
+                    .join(" · ")}
+                </p>
+              )}
             </div>
           ))}
         </div>

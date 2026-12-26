@@ -13,10 +13,6 @@ const browserCatalog = fs.readFileSync(
   new URL("../src/lib/browser-viewport-catalog.ts", import.meta.url),
   "utf8",
 );
-const googleDestinationCatalog = fs.readFileSync(
-  new URL("../src/lib/google-destination-catalog.functions.ts", import.meta.url),
-  "utf8",
-);
 const worldActivities = fs.readFileSync(
   new URL("../src/lib/world-activities.ts", import.meta.url),
   "utf8",
@@ -29,7 +25,7 @@ const catalogImage = fs.readFileSync(
 const checks = [
   ["hôtels vers Booking.com", sourceRouting, /booking\.com\/searchresults\.fr\.html/],
   ["activités vers GetYourGuide", sourceRouting, /getyourguide\.fr\/s\//],
-  ["restaurants vers Google Maps", sourceRouting, /Google Maps/],
+  ["restaurants vers OpenStreetMap (sans Google)", sourceRouting, /openStreetMapSearchUrl/],
   ["Uber Eats en source secondaire restaurant", sourceRouting, /Uber Eats/],
   ["Tripadvisor en source secondaire", sourceRouting, /Tripadvisor activités/],
   ["clé API Booking préparée", sourceRouting, /BOOKING_PARTNER_API_KEY/],
@@ -38,7 +34,6 @@ const checks = [
   ["catalogue Supabase enrichi", liveCatalog, /enrichCatalogRow/],
   ["OpenStreetMap serveur enrichi", publicCatalog, /enrichSpecializedCatalogSource/],
   ["OpenStreetMap navigateur enrichi", browserCatalog, /enrichSpecializedCatalogSource/],
-  ["Google Places enrichi", googleDestinationCatalog, /enrichSpecializedCatalogSource/],
   ["activités éditoriales enrichies", worldActivities, /enrichSpecializedCatalogSource/],
   ["images privilégient site officiel", catalogImage, /official_website/],
 ];

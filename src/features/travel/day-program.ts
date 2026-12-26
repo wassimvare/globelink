@@ -273,7 +273,7 @@ export function isAiProgramEntry(entry: JournalEntry) {
   const notes = String(entry?.notes ?? "");
   return (
     /^IA\+\s*·/i.test(title) ||
-    /##\s*Recommandation IA\+/i.test(notes) ||
+    /##\s*Recommandation (?:IA|GlobeLink)\+/i.test(notes) ||
     /###\s*(?:20\d{2}-\d{2}-\d{2}|(?:Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche)\b)/i.test(notes) ||
     /\*\*(?:Matin|Après-midi|Apres-midi|Soir)/i.test(notes)
   );

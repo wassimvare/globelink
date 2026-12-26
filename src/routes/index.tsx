@@ -768,12 +768,12 @@ function FeedPage() {
                       </Link>
                       <AIContextActions
                         destination={[nextTrip.city, nextTrip.country].filter(Boolean).join(", ")}
-                        freePrompt={`Donne-moi un conseil rapide pour préparer mon voyage à ${[nextTrip.city, nextTrip.country].filter(Boolean).join(", ") || nextTrip.title}.`}
+                        freePrompt={`que faire à ${nextTrip.city || nextTrip.title}`}
                         proPrompt={`Analyse mon voyage "${nextTrip.title}" dans mon carnet GlobeLink et propose les améliorations les plus utiles pour les journées, les trajets, le budget et les réservations.`}
                         proMode="plan"
                         tripId={nextTrip.id}
-                        freeLabel="Conseil rapide"
-                        proLabel="Optimiser avec IA+"
+                        freeLabel="Lieux à découvrir"
+                        proLabel="Optimiser avec GlobeLink+"
                         compact
                         className="basis-full"
                       />
@@ -867,7 +867,7 @@ function FeedPage() {
             />
             <CatalogSection
               title="Activités populaires"
-              subtitle="Attractions et activités vérifiées par Google Places · événements vérifiés par Ticketmaster"
+              subtitle="Attractions issues d’OpenStreetMap et Wikidata · événements Ticketmaster si disponibles"
               icon={<Sparkles className="h-4 w-4" />}
               items={discoveryGroups.activity}
               loading={discoveriesLoading}

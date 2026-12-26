@@ -245,7 +245,7 @@ function NewPlacePage() {
                           : "Renseigne la ville et le pays : la position sera détectée au moment de l'envoi, ou avec le bouton Détecter."}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                      Géocodage fourni par OpenStreetMap/Nominatim avec fallback Open-Meteo.
+                      Géocodage fourni par OpenStreetMap/Nominatim (© contributeurs OpenStreetMap, ODbL), avec repli sur les grandes villes connues de GlobeLink.
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">

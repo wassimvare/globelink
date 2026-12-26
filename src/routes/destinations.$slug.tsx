@@ -39,7 +39,6 @@ import {
 } from "@/lib/viewport-catalog-cache";
 import { fetchBrowserViewportCatalog } from "@/lib/browser-viewport-catalog";
 import { searchInternetCatalog } from "@/lib/public-travel-catalog.functions";
-import { fetchGoogleDestinationCatalog } from "@/lib/google-destination-catalog.functions";
 import { getSignedMediaUrl } from "@/lib/storage";
 import { WORLD_MAP_HUBS } from "@/lib/world-map-hubs";
 import { curatedActivitiesForCountry } from "@/lib/world-activities";
@@ -48,7 +47,6 @@ import { useAuth } from "@/lib/auth-context";
 import { isTrustedVisibleCatalogItem } from "@/lib/catalog-source-routing";
 import { catalogItemsDescribeSamePlace } from "@/lib/catalog-quality";
 import {
-  destinationMissingKinds,
   destinationViewportBounds,
   resolveDestinationHub,
 } from "@/lib/destination-explorer-policy";
@@ -240,57 +238,14 @@ function DestinationDetail({ slug }: { slug: string }) {
     retry: false,
   });
 
-  const googleMissingKinds = useMemo(
-    () => destinationMissingKinds(firstWaveCatalog),
-    [firstWaveCatalog],
-  );
-
-  const googleFallbackQuery = useQuery({
-    queryKey: [
-      "destination-google-fallback-v1",
-      slug,
-      catalogCity,
-      country,
-      latitude,
-      longitude,
-      googleMissingKinds.join(","),
-    ],
-    enabled:
-      !!bounds &&
-      !!catalogCity &&
-      latitude != null &&
-      longitude != null &&
-      !quickPublicCatalogQuery.isFetching &&
-      googleMissingKinds.length > 0,
-    queryFn: async () => {
-      if (!catalogCity || latitude == null || longitude == null || !googleMissingKinds.length)
-        return [] as LiveCatalogItem[];
-      return normalizeCatalog(
-        (await fetchGoogleDestinationCatalog({
-          data: {
-            city: catalogCity,
-            country,
-            latitude,
-            longitude,
-            kinds: [...googleMissingKinds],
-          },
-        })) as LiveCatalogItem[],
-      );
-    },
-    staleTime: 10 * 60_000,
-    retry: false,
-  });
-
   const catalog = useMemo(
     () =>
       normalizeCatalog([
         ...firstWaveCatalog,
-        ...(googleFallbackQuery.data ?? []),
         ...(slowPublicCatalogQuery.data ?? []),
       ]),
     [
       firstWaveCatalog,
-      googleFallbackQuery.data,
       normalizeCatalog,
       slowPublicCatalogQuery.data,
     ],
@@ -366,8 +321,7 @@ function DestinationDetail({ slug }: { slug: string }) {
 
   const isCatalogForegroundFetching =
     localCatalogQuery.isFetching ||
-    quickPublicCatalogQuery.isFetching ||
-    googleFallbackQuery.isFetching;
+    quickPublicCatalogQuery.isFetching;
   const isCatalogFetching =
     isCatalogForegroundFetching || slowPublicCatalogQuery.isFetching;
   const isCatalogLoading = !catalog.length && isCatalogForegroundFetching;
@@ -375,7 +329,6 @@ function DestinationDetail({ slug }: { slug: string }) {
     Promise.all([
       localCatalogQuery.refetch(),
       quickPublicCatalogQuery.refetch(),
-      googleFallbackQuery.refetch(),
       slowPublicCatalogQuery.refetch(),
     ]);
 
@@ -456,11 +409,11 @@ function DestinationDetail({ slug }: { slug: string }) {
               />
               <AIContextActions
                 destination={[catalogCity, country].filter(Boolean).join(", ")}
-                freePrompt={`Donne-moi les meilleurs conseils rapides pour préparer un voyage à ${title}, avec les incontournables et les erreurs à éviter.`}
+                freePrompt={`que faire à ${title}`}
                 proPrompt={`Recherche et organise un voyage à ${title}. Compare les meilleurs quartiers, hôtels, restaurants et activités adaptés à mes dates et à mon budget.`}
                 proMode="research"
-                freeLabel="Demander à GlobeLink"
-                proLabel="Préparer avec IA+"
+                freeLabel="Chercher avec GlobeLink"
+                proLabel="Préparer avec GlobeLink+"
                 dark
               />
               <Button
@@ -839,10 +792,10 @@ function CatalogRail({
                   {item.kind === "hotel" && (
                     <AIContextActions
                       destination={itemLocation(item)}
-                      freePrompt={`Donne-moi un avis général sur l’emplacement de ${item.title} pour un voyage.`}
+                      freePrompt={item.city ? `restaurants à ${item.city}` : item.title}
                       proPrompt={`Compare ${item.title} avec les meilleurs hébergements proches pour mon voyage : prix indicatifs, quartier, transports, avantages, limites, alternatives et verdict.`}
                       proMode="compare"
-                      proLabel="Comparer avec IA+"
+                      proLabel="Comparer avec GlobeLink+"
                       showFree={false}
                       compact
                       className="[&>a]:w-full [&>button]:w-full"

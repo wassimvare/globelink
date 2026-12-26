@@ -1,4 +1,4 @@
-import { catalogSyncSecret, catalogMediaPublicUrl } from "../_shared/catalog-runtime.ts";
+import { catalogMediaPublicUrl, catalogSecretMatches, prepareCatalogRuntime } from "../_shared/catalog-runtime.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 type Json = Record<string, unknown>;
@@ -6,7 +6,6 @@ type Candidate = { id: string; external_id: string; title: string; tags: Json | 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const SYNC_SECRET = catalogSyncSecret;
 const USER_AGENT = "GlobeLink/12.0 (+https://github.com/wassimvare/globelink)";
 const BUCKET = "catalog-media";
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -124,13 +123,19 @@ async function commonsInfo(fileName: string) {
   if (!isAllowedLicense(license)) return null;
   const imageUrl = clean(info.thumburl ?? info.url, 2500);
   const parsed = new URL(imageUrl);
-  if (parsed.protocol !== "https:" || parsed.hostname !== "upload.wikimedia.org") throw new Error("blocked-image-host");
+  if (!isCommonsImageUrl(parsed)) throw new Error("blocked-image-host");
   const contentType = mime(info.thumbmime ?? info.mime);
   if (!contentType) return null;
   const sourcePageUrl = clean(info.descriptionurl, 2500) || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(fileName)}`;
   const licenseUrl = clean(meta(metadata, "LicenseUrl"), 2500) || null;
   const attribution = decodeHtml(meta(metadata, "Artist")) || decodeHtml(meta(metadata, "Credit")) || "Wikimedia Commons";
   return { fileName, imageUrl: parsed.toString(), contentType, sourcePageUrl, license, licenseUrl, attribution: clean(attribution, 600) };
+}
+// Hôtes d'images Wikimedia autorisés (liste blanche exacte). Wikimedia sert
+// désormais les miniatures depuis thumb.wikimedia.org en plus d'upload.
+const COMMONS_IMAGE_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
+function isCommonsImageUrl(url: URL) {
+  return url.protocol === "https:" && !url.username && !url.password && !url.port && COMMONS_IMAGE_HOSTS.has(url.hostname);
 }
 async function sha(value: string) {
   const bytes = new TextEncoder().encode(value);
@@ -139,7 +144,7 @@ async function sha(value: string) {
 }
 async function download(url: string, fallbackMime: "image/jpeg" | "image/png" | "image/webp") {
   const parsed = new URL(url);
-  if (parsed.protocol !== "https:" || parsed.hostname !== "upload.wikimedia.org") throw new Error("blocked-image-host");
+  if (!isCommonsImageUrl(parsed)) throw new Error("blocked-image-host");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 14000);
   try {
@@ -190,7 +195,8 @@ async function processOne(candidate: Candidate) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "POST required" }), { status: 405, headers: HEADERS });
-  if (!SYNC_SECRET || req.headers.get("x-catalog-sync-secret") !== SYNC_SECRET) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: HEADERS });
+  await prepareCatalogRuntime(db);
+  if (!catalogSecretMatches(req.headers.get("x-catalog-sync-secret"))) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: HEADERS });
   let limit = 60;
   try { const body = record(await req.json()); limit = Math.min(150, Math.max(1, Math.trunc(Number(body.limit ?? 60)) || 60)); } catch { /* default */ }
   const { data, error } = await db.rpc("get_catalog_media_candidates", { p_limit: limit });

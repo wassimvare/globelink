@@ -192,6 +192,21 @@ function costProfile(context: TravelPriceEstimateContext): CostProfile {
   return COST_PROFILES.standard;
 }
 
+/** Fourchettes de coût (EUR) du profil de la destination, pour le planificateur à règles. */
+export function travelCostBands(context: TravelPriceEstimateContext) {
+  const profile = costProfile(context);
+  return {
+    label: profile.label,
+    hotel: profile.hotel,
+    meal: profile.meal,
+    activity: profile.activity,
+    publicActivity: profile.publicActivity,
+    localTransport: profile.localTransport,
+    transfer: profile.transfer,
+    rooms: roomCount(context),
+  };
+}
+
 function multiplyBand(band: PriceBand, count: number): PriceBand {
   return [Math.round(band[0] * count), Math.round(band[1] * count)];
 }
@@ -221,28 +236,28 @@ export function formatTravelPriceEstimate(
   if (category === "hotel") {
     const rooms = roomCount(context);
     const total = multiplyBand(profile.hotel, rooms);
-    return `estimation IA+ : env. ${range(profile.hotel)} €/chambre/nuit · env. ${range(total)} € total/nuit pour ${rooms} chambre${rooms > 1 ? "s" : ""}`;
+    return `estimation GlobeLink+ : env. ${range(profile.hotel)} €/chambre/nuit · env. ${range(total)} € total/nuit pour ${rooms} chambre${rooms > 1 ? "s" : ""}`;
   }
 
   if (category === "restaurant") {
     const total = multiplyBand(profile.meal, travelers);
-    return `estimation IA+ : env. ${range(profile.meal)} €/pers. · env. ${range(total)} € total pour ${travelers} pers.`;
+    return `estimation GlobeLink+ : env. ${range(profile.meal)} €/pers. · env. ${range(total)} € total pour ${travelers} pers.`;
   }
 
   if (category === "transport" && isTransfer(itemText)) {
     const vehicles = vehicleCount(context);
     const total = multiplyBand(profile.transfer, vehicles);
-    return `estimation IA+ : env. ${range(profile.transfer)} €/véhicule · env. ${range(total)} € total pour ${vehicles} véhicule${vehicles > 1 ? "s" : ""}`;
+    return `estimation GlobeLink+ : env. ${range(profile.transfer)} €/véhicule · env. ${range(total)} € total pour ${vehicles} véhicule${vehicles > 1 ? "s" : ""}`;
   }
 
   if (category === "transport") {
     const total = multiplyBand(profile.localTransport, travelers);
-    return `estimation IA+ : env. ${range(profile.localTransport)} €/pers./jour · env. ${range(total)} € total pour ${travelers} pers.`;
+    return `estimation GlobeLink+ : env. ${range(profile.localTransport)} €/pers./jour · env. ${range(total)} € total pour ${travelers} pers.`;
   }
 
   const unit = isLikelyPublicActivity(itemText) ? profile.publicActivity : profile.activity;
   const total = multiplyBand(unit, travelers);
-  return `estimation IA+ : env. ${range(unit)} €/pers. · env. ${range(total)} € total pour ${travelers} pers.`;
+  return `estimation GlobeLink+ : env. ${range(unit)} €/pers. · env. ${range(total)} € total pour ${travelers} pers.`;
 }
 
 function headingCategory(value: string): Exclude<TravelEstimateCategory, "general"> | null {
@@ -317,7 +332,7 @@ export function buildTravelPriceEstimateGuide(
   const rooms = roomCount(context);
   const nights = nightCount(context);
   const lines = [
-    `REPÈRES IA+ — ESTIMATIONS DE PLANIFICATION EN EUR, NON TARIFS RÉSERVABLES`,
+    `REPÈRES GlobeLink+ — ESTIMATIONS DE PLANIFICATION EN EUR, NON TARIFS RÉSERVABLES`,
     `Destination : ${destination} · ${profile.label} · ${travelers} voyageur${travelers > 1 ? "s" : ""}.`,
   ];
 
@@ -345,7 +360,7 @@ export function buildTravelPriceEstimateGuide(
   }
 
   lines.push(
-    "Ces fourchettes servent uniquement quand aucun tarif exact n'est disponible. Écris alors « estimation IA+ » ; ne les cite pas comme une source et utilise la borne haute dans le budget.",
+    "Ces fourchettes servent uniquement quand aucun tarif exact n'est disponible. Écris alors « estimation GlobeLink+ » ; ne les cite pas comme une source et utilise la borne haute dans le budget.",
   );
   return lines.join("\n");
 }

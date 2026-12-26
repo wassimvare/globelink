@@ -142,12 +142,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "/apple-touch-icon.png?v=20260825-rgb2",
         sizes: "180x180",
       },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap",
-      },
     ],
   }),
   shellComponent: RootShell,

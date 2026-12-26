@@ -139,7 +139,7 @@ test.describe("Phase 3 — parcours authentifiés live", () => {
     await expect(page.getByText("500.00 € / 500 €")).toBeVisible();
 
     const tripId = page.url().split("/trips/")[1]?.split(/[?#]/)[0] ?? "";
-    const dayAiLink = page.getByRole("link", { name: "Organiser ma journée avec IA+" }).first();
+    const dayAiLink = page.getByRole("link", { name: "Organiser ma journée avec GlobeLink+" }).first();
     await expect(dayAiLink).toBeVisible();
     const dayAiHref = (await dayAiLink.getAttribute("href")) ?? "";
     expect(dayAiHref).toContain("/ai-pro");

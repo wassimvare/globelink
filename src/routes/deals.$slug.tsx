@@ -157,10 +157,10 @@ function DealPage() {
 
             <AIContextActions
               destination={[deal.city, deal.country].filter(Boolean).join(", ")}
-              freePrompt={`Explique-moi rapidement si l’offre "${deal.title}" semble intéressante pour un voyage à ${[deal.city, deal.country].filter(Boolean).join(", ") || "cette destination"}, et quels points je dois vérifier.`}
+              freePrompt={deal.city ? `que faire à ${deal.city}` : deal.title}
               proPrompt={`Compare l’offre "${deal.title}" avec les meilleures alternatives actuelles pour mon voyage. Vérifie le rapport qualité-prix, les contraintes et donne un verdict clair.`}
               proMode="compare"
-              proLabel="Comparer cette offre avec IA+"
+              proLabel="Comparer cette offre avec GlobeLink+"
               className="mt-3"
             />
 

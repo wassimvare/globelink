@@ -61,6 +61,7 @@ import { useAuth } from "@/lib/auth-context";
 import {
   MAP_TILE_ATTRIBUTION,
   MAP_TILE_MAX_ZOOM,
+  MAP_TILE_POLICY_OPTIONS,
   MAP_TILE_URL,
 } from "@/lib/map-tiles";
 import {
@@ -550,10 +551,7 @@ function MapPage() {
       const item = placeMediaItem(place);
       const lookup = placeMediaLookup(place);
       if (!lookup) return;
-      const input = catalogPlaceMediaInput(item, lookup, {
-        skipGoogle: false,
-        skipOfficialSite: false,
-      });
+      const input = catalogPlaceMediaInput(item, lookup);
       const queryKey = verifiedPlaceMediaQueryKey(place.id, input, "primary");
 
       const existing = mediaQueryClient.getQueryData<ResolvedPlaceMedia>(queryKey);
@@ -1270,6 +1268,7 @@ function LeafletMap({
         attribution={MAP_TILE_ATTRIBUTION}
         maxZoom={MAP_TILE_MAX_ZOOM}
         url={MAP_TILE_URL}
+        {...MAP_TILE_POLICY_OPTIONS}
       />
 
       {userPosition && userAccuracy && (
@@ -1570,7 +1569,9 @@ function placeAddress(place: AnyPlace | null) {
 }
 
 function directionsUrl(place: AnyPlace) {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${place.lat},${place.lng}`)}`;
+  // Itinéraire ouvert sur le site OpenStreetMap (gratuit, sans clé) : c'est le
+  // navigateur de l'utilisateur qui le consulte, GlobeLink n'appelle aucune API.
+  return `https://www.openstreetmap.org/directions?route=%3B${encodeURIComponent(`${place.lat},${place.lng}`)}`;
 }
 
 function PlaceSheet({
@@ -1604,7 +1605,7 @@ function PlaceSheet({
   const { data: officialSiteResolution } = useQuery({
     queryKey: officialSiteInput
       ? [...placeLogoQueryKey(officialSiteInput), "official-site"]
-      : ["place-logo-v1", "official-site", null],
+      : ["place-logo-v2-osm", "official-site", null],
     queryFn: async () => resolveOfficialSite({ data: officialSiteInput! }),
     enabled: !!officialSiteInput,
     staleTime: 12 * 60 * 60_000,
@@ -1738,15 +1739,15 @@ function PlaceSheet({
 
               <AIContextActions
                 destination={[place.city, place.country].filter(Boolean).join(", ")}
-                freePrompt={`Que dois-je savoir sur ${place.name} avant d’y aller ? Donne-moi des conseils rapides et pratiques, en tenant compte de ${[place.city, place.country].filter(Boolean).join(", ") || "sa destination"}.`}
+                freePrompt={place.city ? `que faire à ${place.city}` : place.name}
                 proPrompt={
                   place.category === "hotel"
                     ? `Compare ${place.name} aux meilleurs hébergements proches pour mon voyage : emplacement, prix indicatifs, avantages, limites, alternatives et verdict.`
                     : `Recherche et vérifie ${place.name} pour mon voyage : intérêt, horaires ou conditions à confirmer, prix indicatifs, alternatives proches et conseil final.`
                 }
                 proMode={place.category === "hotel" ? "compare" : "research"}
-                freeLabel="Demander à GlobeLink"
-                proLabel={place.category === "hotel" ? "Comparer avec IA+" : "Vérifier avec IA+"}
+                freeLabel="Autour de ce lieu"
+                proLabel={place.category === "hotel" ? "Comparer avec GlobeLink+" : "Vérifier avec GlobeLink+"}
                 className="mt-3"
                 compact
               />

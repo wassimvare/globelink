@@ -107,7 +107,7 @@ function PlaceStatusPage() {
   const status = place?.moderation_status ?? "pending";
   const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending;
   const StatusIcon = config.icon;
-  const mapsUrl = place ? `https://www.google.com/maps?q=${place.lat},${place.lng}` : "";
+  const mapsUrl = place ? `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=17/${place.lat}/${place.lng}` : "";
 
   useEffect(() => {
     if (!place?.moderation_status) return;

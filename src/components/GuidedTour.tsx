@@ -64,7 +64,7 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Préparer ton voyage",
-    text: "Dans Voyage, retrouve tes carnets, GlobeLink IA pour organiser ton séjour et Travel Match pour rencontrer des voyageurs compatibles.",
+    text: "Dans Voyage, retrouve tes carnets, la Recherche GlobeLink pour organiser ton séjour et Travel Match pour rencontrer des voyageurs compatibles.",
     desktopSelector: '[data-tour="travel-desktop"]',
     mobileSelector: '[data-tour="travel-mobile"]',
     icon: NotebookTabs,
@@ -85,7 +85,7 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Tu es prêt à voyager",
-    text: "Explore une destination ou crée ton premier voyage. IA+, le carnet, le budget et Travel Match seront là pour t’accompagner.",
+    text: "Explore une destination ou crée ton premier voyage. GlobeLink+, le carnet, le budget et Travel Match seront là pour t’accompagner.",
     icon: Sparkles,
   },
 ];

@@ -7,7 +7,6 @@ const liveCatalog = read("src/lib/live-catalog.ts");
 const map = read("src/routes/map.tsx");
 const catalogImage = read("src/components/CatalogImage.tsx");
 const placeMedia = read("src/lib/place-media.functions.ts");
-const googleDestinationCatalog = read("src/lib/google-destination-catalog.functions.ts");
 const activitiesIndex = read("src/routes/activities.index.tsx");
 const activityDetail = read("src/routes/activities.$slug.tsx");
 const search = read("src/lib/search.ts");
@@ -56,12 +55,8 @@ const checks = [
       placeMedia.includes("data.wikidata || data.wikipedia || data.wikimediaCommons"),
   ],
   [
-    "Google Places vérifie seulement les restaurants avec photo",
-    googleDestinationCatalog.includes('official_source_provider: search.kind === "restaurant"') &&
-      googleDestinationCatalog.includes(
-        'official_source_verified: search.kind === "restaurant" && !!photoName',
-      ) &&
-      googleDestinationCatalog.includes('source_is_search_only: search.kind !== "restaurant"'),
+    "Google Places retiré du catalogue des destinations",
+    !fs.existsSync(new URL("../src/lib/google-destination-catalog.functions.ts", import.meta.url)),
   ],
   [
     "page activités alimentée par le catalogue vérifiable",

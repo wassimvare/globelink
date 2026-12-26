@@ -9,7 +9,7 @@ import {
 } from "./catalog-source-routing";
 
 describe("specialized catalog source routing", () => {
-  it("routes traceable hotel fallbacks to Google Places verification", () => {
+  it("oriente les hôtels sans source officielle vers une vérification OpenStreetMap", () => {
     const item = enrichSpecializedCatalogSource({
       provider: "openstreetmap-live",
       kind: "hotel" as const,
@@ -22,42 +22,38 @@ describe("specialized catalog source routing", () => {
     });
     const tags = item.tags as Record<string, unknown>;
 
-    expect(item.booking_url).toContain("google.com/maps/search");
-    expect(tags.primary_source_label).toBe("Google Places");
+    expect(item.booking_url).toContain("openstreetmap.org/search");
+    expect(item.booking_url).not.toContain("google");
+    expect(tags.primary_source_label).toBe("OpenStreetMap");
+    expect(tags.official_website).toBe("https://www.ritzparis.com/");
     expect(tags.source_is_search_only).toBe(true);
+    expect(tags.source_api_env_vars).toEqual([]);
     expect(catalogVerificationReason(item)).toBe("source_non_autorisee");
     expect(isStrictOfficialCatalogItem(item)).toBe(false);
     expect(
       isTrustedVisibleCatalogItem({ ...item, category: "hotel", latitude: 48.86, longitude: 2.34 }),
     ).toBe(true);
-    expect(specializedSourceLabel(item)).toBe("Google Places à vérifier");
-    expect(specializedReservationLabel(item)).toBe("Vérifier sur Google Places");
+    expect(specializedSourceLabel(item)).toBe("OpenStreetMap à vérifier");
+    expect(specializedReservationLabel(item)).toBe("Vérifier sur OpenStreetMap");
   });
 
-  it("accepts Google Places rows for hotels, restaurants and activities when a Google photo exists", () => {
+  it("n'affiche plus les anciennes fiches Google Places restées en cache", () => {
     for (const kind of ["hotel", "restaurant", "activity"] as const) {
-      const item = enrichSpecializedCatalogSource({
+      const item = {
         provider: "google-places",
         kind,
         title: `Lieu ${kind}`,
+        category: kind === "activity" ? "attraction" : kind,
         city: "Paris",
         country: "France",
+        latitude: 48.86,
+        longitude: 2.34,
         image_url: null,
-        booking_url: "https://www.google.com/maps/search/?api=1&query_place_id=abc",
-        source_url: "https://www.google.com/maps/search/?api=1&query_place_id=abc",
-        tags: {
-          verified_google_place: true,
-          google_photo_name: "places/abc/photos/def",
-          official_source_verified: true,
-          source_is_search_only: false,
-          primary_source_label: "Google Places",
-        },
-      });
-
-      expect(isStrictOfficialCatalogItem(item)).toBe(true);
-      expect(isTrustedVisibleCatalogItem(item)).toBe(true);
-      expect(catalogVerificationReason(item)).toBe("source_officielle_verifiee");
-      expect(specializedSourceLabel(item)).toBe("Google Places");
+        source_url: "https://www.openstreetmap.org/node/2",
+        tags: { official_source_verified: true, source_is_search_only: false },
+      };
+      expect(isStrictOfficialCatalogItem(item)).toBe(false);
+      expect(isTrustedVisibleCatalogItem(item)).toBe(false);
     }
   });
 
@@ -83,9 +79,13 @@ describe("specialized catalog source routing", () => {
     expect(isStrictOfficialCatalogItem(event)).toBe(true);
     expect(isTrustedVisibleCatalogItem(event)).toBe(true);
     expect(specializedSourceLabel(event)).toBe("Ticketmaster");
-    expect(catalogVerificationReason({ ...event, image_url: null, tags: { ...event.tags, official_image_url: null } })).toBe(
-      "photo_officielle_manquante",
-    );
+    expect(
+      catalogVerificationReason({
+        ...event,
+        image_url: null,
+        tags: { ...event.tags, official_image_url: null },
+      }),
+    ).toBe("photo_officielle_manquante");
   });
 
   it("keeps traceable visible fallbacks without allowing utility categories", () => {

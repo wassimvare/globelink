@@ -59,7 +59,7 @@ export function TripJourneyRail({
             tripId,
           }}
           number="3"
-          title="IA+"
+          title="GlobeLink+"
           text="Optimiser ce voyage"
           icon={Crown}
           accent

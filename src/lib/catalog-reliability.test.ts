@@ -106,18 +106,15 @@ describe("Explorer catalog reliability", () => {
     ).toBe(true);
   });
 
-  it("accepts a verified Google Place even when the direct map URL is absent", () => {
+  it("refuse les anciennes fiches Google Places, source retirée", () => {
     expect(
       isReliableCatalogItem({
         ...base,
         provider: "google-places",
         source_url: "",
-        tags: {
-          verified_google_place: true,
-          google_place_id: "ChIJexample",
-        },
+        tags: { official_source_verified: true },
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("rejects an unverified search-derived provider", () => {

@@ -47,7 +47,7 @@ for (const name of envFiles) {
     }
     if (/^VITE_GOOGLE_(PLACES|MAPS)_API_KEY$/i.test(key) && value) {
       errors.push(
-        `${name}: ${key} exposerait la clé Google Places/Maps dans le navigateur. Utilise GOOGLE_PLACES_API_KEY côté serveur.`,
+        `${name}: ${key} exposerait une clé Google dans le navigateur. Google Places/Maps n'est plus utilisé : supprime cette variable.`,
       );
     }
   }

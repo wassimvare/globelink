@@ -1,12 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { COUNTRIES } from "@/lib/countries";
+import { localCityPoint } from "@/lib/geocoding/gazetteer";
 
 const COUNTRY_SET = new Set<string>(COUNTRIES);
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const REQUEST_SPACING_MS = 1_100;
 const DEFAULT_GEOCODING_URL = "https://nominatim.openstreetmap.org/search";
-const OPEN_METEO_GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
 type GeocodeInput = {
   city: string;
@@ -17,7 +17,7 @@ type GeocodeResult = {
   lat: number;
   lng: number;
   label: string;
-  provider: "nominatim" | "open-meteo";
+  provider: "nominatim" | "gazetteer";
   cached: boolean;
 };
 
@@ -33,19 +33,6 @@ type NominatimResult = {
     country?: string;
     country_code?: string;
   };
-};
-
-type OpenMeteoResult = {
-  results?: Array<{
-    name?: string;
-    latitude?: number;
-    longitude?: number;
-    country?: string;
-    country_code?: string;
-    admin1?: string;
-    admin2?: string;
-    admin3?: string;
-  }>;
 };
 
 const geocodeCache = new Map<string, { result: GeocodeResult; expiresAt: number }>();
@@ -194,15 +181,6 @@ function getNominatimUrl(input: GeocodeInput, includeCountry: boolean) {
   return url;
 }
 
-function getOpenMeteoUrl(input: GeocodeInput) {
-  const url = new URL(OPEN_METEO_GEOCODING_URL);
-  url.searchParams.set("name", input.city);
-  url.searchParams.set("count", "20");
-  url.searchParams.set("language", "fr");
-  url.searchParams.set("format", "json");
-  return url;
-}
-
 function getGeocodingHeaders() {
   const headers = new Headers({
     Accept: "application/json",
@@ -278,32 +256,8 @@ function parseNominatimResult(raw: unknown, input: GeocodeInput): GeocodeResult 
   return null;
 }
 
-function parseOpenMeteoResult(raw: unknown, input: GeocodeInput): GeocodeResult | null {
-  const rows = (raw as OpenMeteoResult)?.results ?? [];
-  const expectedCode = COUNTRY_CODES[input.country];
-  const candidates = rows
-    .filter((row) =>
-      expectedCode
-        ? row.country_code?.toLocaleUpperCase("en-US") === expectedCode
-        : matchesCountry(input, row.country, row.country_code),
-    )
-    .filter((row) => Number.isFinite(row.latitude) && Number.isFinite(row.longitude));
-
-  for (const row of candidates) {
-    const parts = [row.name, row.admin3, row.admin2, row.admin1, row.country].filter(Boolean);
-    return {
-      lat: Number(row.latitude),
-      lng: Number(row.longitude),
-      label: cleanText(parts.join(", ") || "Position détectée", 250),
-      provider: "open-meteo",
-      cached: false,
-    };
-  }
-  return null;
-}
-
 async function geocodeWithNominatim(input: GeocodeInput) {
-  for (const includeCountry of [true, false]) {
+  for (const includeCountry of input.country ? [true, false] : [false]) {
     await waitForGeocodingSlot();
 
     const response = await fetch(getNominatimUrl(input, includeCountry), {
@@ -318,21 +272,13 @@ async function geocodeWithNominatim(input: GeocodeInput) {
   return null;
 }
 
-async function geocodeWithOpenMeteo(input: GeocodeInput) {
-  await waitForGeocodingSlot();
-
-  const response = await fetch(getOpenMeteoUrl(input), { headers: getGeocodingHeaders() });
-  if (!response.ok) return null;
-
-  return parseOpenMeteoResult(await response.json(), input);
-}
-
 export async function geocodeCityForServer(input: GeocodeInput) {
   const nominatimResult = await geocodeWithNominatim(input);
   if (nominatimResult) return nominatimResult;
 
-  const openMeteoResult = await geocodeWithOpenMeteo(input);
-  if (openMeteoResult) return openMeteoResult;
+  // Repli local et gratuit : grandes villes connues du moteur de recherche.
+  const local = localCityPoint(input.city, input.country);
+  if (local) return { ...local, provider: "gazetteer" as const, cached: false };
 
   throw new Error(
     "Ville introuvable automatiquement. Essaie le nom officiel, la commune voisine, ou utilise ta position.",
@@ -369,7 +315,7 @@ export const geocodeDestinationLocation = createServerFn({ method: "GET" })
     const data = raw as Partial<GeocodeInput>;
     const city = cleanText(data.city, 100);
     const country = cleanText(data.country, 80);
-    if (city.length < 1 || country.length < 2) {
+    if (city.length < 1 || country.length === 1) {
       throw new Error("Destination invalide.");
     }
     return { city, country };
@@ -379,6 +325,14 @@ export const geocodeDestinationLocation = createServerFn({ method: "GET" })
     const cached = geocodeCache.get(key);
     if (cached && cached.expiresAt > Date.now()) {
       return { ...cached.result, cached: true };
+    }
+
+    // Grandes villes connues : aucun appel à Nominatim.
+    const local = localCityPoint(data.city, data.country || null);
+    if (local) {
+      const result = { ...local, provider: "gazetteer" as const, cached: false };
+      geocodeCache.set(key, { result, expiresAt: Date.now() + CACHE_TTL_MS });
+      return result;
     }
 
     try {

@@ -707,10 +707,10 @@ function PlaceGroup({
               {it.kind === "hotel" && (
                 <AIContextActions
                   destination={[it.city, it.country].filter(Boolean).join(", ")}
-                  freePrompt={`Donne-moi un avis général sur le quartier de ${it.name} pour un voyage.`}
+                  freePrompt={it.city ? `que faire à ${it.city}` : it.name}
                   proPrompt={`Compare ${it.name} aux meilleurs hébergements proches pour mon voyage : prix indicatifs, emplacement, transports, avantages, limites, alternatives et verdict.`}
                   proMode="compare"
-                  proLabel="Comparer avec IA+"
+                  proLabel="Comparer avec GlobeLink+"
                   showFree={false}
                   compact
                   className="[&>a]:w-full [&>button]:w-full"

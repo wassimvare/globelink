@@ -68,7 +68,7 @@ export function parseProgramPrice(value: string | null | undefined): ProgramPric
     .trim();
   if (!text) return null;
 
-  // Si IA+ fournit à la fois un prix unitaire et le total du groupe, le total
+  // Si GlobeLink+ fournit à la fois un prix unitaire et le total du groupe, le total
   // est prioritaire pour éviter de multiplier deux fois au moment du carnet.
   const explicitTotalPatterns = [
     /(\d{1,5}(?:[\s\u00a0\u202f]\d{3})*(?:[.,]\d{1,2})?)\s*(?:€|euros?)(?=\s|[/),.;]|$)\s*(?:au\s+)?total\b/i,

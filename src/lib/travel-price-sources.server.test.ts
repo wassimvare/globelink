@@ -208,8 +208,8 @@ describe("IA+ — estimations de secours exploitables", () => {
   it("remplace les prix à confirmer dans le programme sans toucher au bloc de vérification", () => {
     const answer = `## Plan d'action\n### 2026-11-07 · Sousse\n### Dîner\n- Option A · Restaurant Le Lido · prix à confirmer\n### Hôtel / Nuit\n- Option A · Sousse Palace · prix à confirmer\n\n## À vérifier avant d'agir\n- Le tarif final reste un prix à confirmer auprès de l'hôtel.`;
     const enriched = enrichAiPlusPricePlaceholders(answer, sousse);
-    expect(enriched).toContain("Restaurant Le Lido · estimation IA+ : env. 8–20 €/pers.");
-    expect(enriched).toContain("Sousse Palace · estimation IA+ : env. 45–90 €/chambre/nuit");
+    expect(enriched).toContain("Restaurant Le Lido · estimation GlobeLink+ : env. 8–20 €/pers.");
+    expect(enriched).toContain("Sousse Palace · estimation GlobeLink+ : env. 45–90 €/chambre/nuit");
     expect(enriched).toContain("Le tarif final reste un prix à confirmer auprès de l'hôtel.");
   });
 
@@ -303,7 +303,7 @@ describe("IA+ — hôtels et occupation datés", () => {
     expect(source?.snippet).toContain("480,00 € total du séjour");
   });
 
-  it("garde la source Booking datée lorsqu'un même hôtel existe aussi dans Google", () => {
+  it("garde la source Booking datée lorsqu'un même hôtel existe aussi dans le catalogue", () => {
     const commonHotel = {
       name: "Hôtel Lumière",
       livePrice: false,
@@ -321,12 +321,12 @@ describe("IA+ — hôtels et occupation datés", () => {
       stars: null,
       checkedAt: null,
     };
-    const google: TravelPriceSource = {
+    const catalog: TravelPriceSource = {
       title: "Hotel Lumiere",
-      url: "https://maps.google.com/example",
+      url: "https://www.openstreetmap.org/node/1",
       snippet: "Établissement vérifié",
       category: "hotel",
-      authority: "google_places",
+      authority: "verified_catalog",
       priceUsable: false,
       hotel: { ...commonHotel, name: "Hotel Lumiere" },
     };
@@ -347,7 +347,7 @@ describe("IA+ — hôtels et occupation datés", () => {
         checkedAt: "2026-08-31T20:00:00.000Z",
       },
     };
-    expect(mergeVerifiedHotelSources([google, booking])).toEqual([booking]);
+    expect(mergeVerifiedHotelSources([catalog, booking])).toEqual([booking]);
   });
 
   it("conserve des options bien notées, économiques et au bon rapport note-prix", () => {

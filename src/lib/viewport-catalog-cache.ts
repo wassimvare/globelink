@@ -18,8 +18,9 @@ type CacheEntry = {
 // v2 intentionally invalidates the old cache. v1 compacted Google Places rows too
 // aggressively and could drop the exact photo reference/address while keeping the
 // provider label, which produced incomplete place sheets after a reload.
-const STORAGE_KEY = "globelink:viewport-catalog:v2";
-const LEGACY_STORAGE_KEYS = ["globelink:viewport-catalog:v1"];
+// v3 : les anciennes entrées pouvaient contenir des lieux Google Places, retirés.
+const STORAGE_KEY = "globelink:viewport-catalog:v3";
+const LEGACY_STORAGE_KEYS = ["globelink:viewport-catalog:v1", "globelink:viewport-catalog:v2"];
 const MAX_ENTRIES = 6;
 const MAX_ROWS_PER_ENTRY = 280;
 const CACHE_TTL = 12 * 60 * 60_000;
@@ -41,12 +42,6 @@ const CACHE_TAG_KEYS = [
   "phone",
   "address",
 
-  // Google Places exact-place identity + media. These must survive caching so
-  // CatalogImage can resolve the real image instead of displaying a placeholder.
-  "google_place_id",
-  "google_photo_name",
-  "google_photo_attributions",
-  "verified_google_place",
   "official_image_provider",
   "official_image_url",
   "provider_image_url",

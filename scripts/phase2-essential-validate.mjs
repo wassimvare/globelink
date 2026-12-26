@@ -25,6 +25,8 @@ const dayProgram = fs.existsSync(path.join(root, "src/features/travel/day-progra
   ? read("src/features/travel/day-program.ts")
   : "";
 const aiPro = read("src/lib/ai-pro.functions.ts");
+const planMarkdown = read("src/lib/planner/plan-markdown.ts");
+const plannerTests = read("src/lib/planner/trip-planner.test.ts");
 const settings = read("src/components/SettingsHub.tsx");
 const profileActions = read("src/components/ProfileActions.tsx");
 const profileRelationshipMenu = fs.existsSync(path.join(root, "src/components/profile-actions/ProfileRelationshipMenu.tsx"))
@@ -105,7 +107,10 @@ check(
 );
 check(
   "IA+ impose une séparation quotidienne",
-  aiPro.includes("splitAiPlusProgramByDay") && aiPro.includes("YYYY-MM-DD"),
+  (aiPro.includes("splitAiPlusProgramByDay") && aiPro.includes("YYYY-MM-DD")) ||
+    (aiPro.includes("buildRuleBasedPlan") &&
+      planMarkdown.includes("### ${day.day} ·") &&
+      plannerTests.includes("splitAiPlusProgramByDay")),
 );
 check(
   "Paramètres conservent confidentialité et contrôles de comptes",

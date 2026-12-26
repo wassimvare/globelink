@@ -24,8 +24,6 @@ export type QualityCatalogItem = {
 export const CATALOG_QUALITY_VERSION = "catalog-quality-v1";
 
 const PROVIDER_PRIORITY: Record<string, number> = {
-  "google-places": 100,
-  "google-maps": 100,
   "booking-com": 98,
   booking: 98,
   "booking.com": 98,
@@ -49,7 +47,10 @@ const PROVIDER_PRIORITY: Record<string, number> = {
 };
 
 function clean(value: unknown, max = 220) {
-  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 function normalize(value: unknown) {
@@ -103,11 +104,12 @@ function locationKey(item: QualityCatalogItem) {
 }
 
 function haversineMeters(a: QualityCatalogItem, b: QualityCatalogItem) {
-  if (!catalogCoordinatesAreReliable(a) || !catalogCoordinatesAreReliable(b)) return Number.POSITIVE_INFINITY;
-  const lat1 = Number(a.latitude) * Math.PI / 180;
-  const lat2 = Number(b.latitude) * Math.PI / 180;
+  if (!catalogCoordinatesAreReliable(a) || !catalogCoordinatesAreReliable(b))
+    return Number.POSITIVE_INFINITY;
+  const lat1 = (Number(a.latitude) * Math.PI) / 180;
+  const lat2 = (Number(b.latitude) * Math.PI) / 180;
   const dLat = lat2 - lat1;
-  const dLng = (Number(b.longitude) - Number(a.longitude)) * Math.PI / 180;
+  const dLng = ((Number(b.longitude) - Number(a.longitude)) * Math.PI) / 180;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }
@@ -141,7 +143,6 @@ function qualityScore(item: QualityCatalogItem) {
   let score = PROVIDER_PRIORITY[provider] ?? 40;
   if (tagBoolean(item.tags, "strict_official_source_verified")) score += 20;
   else if (tagBoolean(item.tags, "official_source_verified")) score += 15;
-  else if (tagBoolean(item.tags, "verified_google_place")) score += 15;
   else if (tagBoolean(item.tags, "verified_real_place")) score += 8;
   if (catalogCoordinatesAreReliable(item)) score += 8;
   if (directImage(item)) score += 5;
@@ -153,7 +154,12 @@ function qualityScore(item: QualityCatalogItem) {
 export function catalogItemPassesPhase5(item: QualityCatalogItem, now = Date.now()) {
   if (!isReliableCatalogItem(item)) return false;
   if (isExpired(item.valid_until, now)) return false;
-  if (item.kind !== "deal" && !clean(item.city) && !clean(item.country) && !catalogCoordinatesAreReliable(item)) {
+  if (
+    item.kind !== "deal" &&
+    !clean(item.city) &&
+    !clean(item.country) &&
+    !catalogCoordinatesAreReliable(item)
+  ) {
     return false;
   }
   return true;
@@ -164,12 +170,15 @@ export function dedupeVerifiedCatalogItems<T extends QualityCatalogItem>(items: 
   for (const raw of items) {
     if (!catalogItemPassesPhase5(raw)) continue;
     const item = sanitizeCatalogItem(raw);
-    const duplicateIndex = accepted.findIndex((candidate) => catalogItemsDescribeSamePlace(candidate, item));
+    const duplicateIndex = accepted.findIndex((candidate) =>
+      catalogItemsDescribeSamePlace(candidate, item),
+    );
     if (duplicateIndex < 0) {
       accepted.push(item);
       continue;
     }
-    if (qualityScore(item) > qualityScore(accepted[duplicateIndex])) accepted[duplicateIndex] = item;
+    if (qualityScore(item) > qualityScore(accepted[duplicateIndex]))
+      accepted[duplicateIndex] = item;
   }
   return accepted;
 }

@@ -5,6 +5,8 @@ import { isTrustedVisibleCatalogItem } from "./catalog-source-routing";
 import { slugifyDestination } from "./phase2";
 import { getSuggestionExcludedUserIds } from "./account-settings";
 import { recordSearchHistory } from "./activity";
+import { parseTravelQuery } from "./search/query-parser";
+import { searchRpcArgs } from "./search/catalog-search";
 
 export type SearchKind =
   | "user"
@@ -61,6 +63,35 @@ function best(q: string, ...fields: Array<string | null | undefined>) {
   return Math.max(0, ...fields.map((f) => scoreOf(f, q)));
 }
 
+const CATALOG_COLUMNS =
+  "id, provider, external_id, title, slug, kind, category, city, country, image_url, source_url, booking_url, tags, latitude, longitude";
+
+/**
+ * Fiches du catalogue via le moteur plein texte PostgreSQL (`search_catalog` :
+ * accents, fautes de frappe, français/anglais). Si la migration n'est pas
+ * encore appliquée, on revient à l'ancienne recherche par sous-chaîne.
+ */
+async function searchCatalogForUniversalSearch(q: string, like: string, limit: number) {
+  const parsed = parseTravelQuery(q);
+  const understood = Boolean(parsed.city || parsed.kinds.length || parsed.themes.length);
+  const args = understood
+    ? searchRpcArgs(parsed, parsed.keywords || null, limit)
+    : {
+        ...searchRpcArgs(parsed, q.slice(0, 300), limit),
+        p_kinds: ["activity", "hotel", "restaurant"],
+      };
+  const engine = await (supabase as any).rpc("search_catalog", args);
+  if (!engine.error) return { data: engine.data ?? [], error: null };
+  return (supabase as any)
+    .from("external_catalog_items")
+    .select(CATALOG_COLUMNS)
+    .in("kind", ["activity", "hotel", "restaurant"])
+    .eq("published", true)
+    .eq("admin_hidden", false)
+    .or(`title.ilike.${like},country.ilike.${like},city.ilike.${like},category.ilike.${like}`)
+    .limit(limit);
+}
+
 export async function universalSearch(
   query: string,
   limit = 8,
@@ -100,16 +131,7 @@ export async function universalSearch(
       .select("id, title, country, city, cover_url")
       .or(`title.ilike.${like},country.ilike.${like},city.ilike.${like}`)
       .limit(limit * 2),
-    (supabase as any)
-      .from("external_catalog_items")
-      .select(
-        "id, provider, external_id, title, slug, kind, category, city, country, image_url, source_url, booking_url, tags, latitude, longitude",
-      )
-      .in("kind", ["activity", "hotel", "restaurant"])
-      .eq("published", true)
-      .eq("admin_hidden", false)
-      .or(`title.ilike.${like},country.ilike.${like},city.ilike.${like},category.ilike.${like}`)
-      .limit(limit * 4),
+    searchCatalogForUniversalSearch(q, like, limit * 4),
     supabase
       .from("community_questions")
       .select("id, slug, title, country, author_username, votes")
@@ -187,7 +209,8 @@ export async function universalSearch(
   const hotels: SearchResult[] = [];
   const restaurants: SearchResult[] = [];
   for (const item of extRes.data ?? []) {
-    const kind = item.kind as "activity" | "hotel" | "restaurant";
+    const kind = item.kind as "activity" | "hotel" | "restaurant" | "deal";
+    if (kind === "deal") continue;
     const catalogItem = {
       id: item.id,
       provider: item.provider,
@@ -212,7 +235,10 @@ export async function universalSearch(
       image: item.image_url ?? undefined,
       catalogItem,
       to: `/activities/${item.slug}`,
-      score: best(q, item.title, item.city, item.country, item.category),
+      // Le score du moteur (pertinence, distance, qualité, fraîcheur) s'ajoute au score local.
+      score:
+        best(q, item.title, item.city, item.country, item.category) +
+        (typeof item.score === "number" ? Math.round(item.score * 10) : 0),
     };
     if (kind === "hotel") hotels.push({ ...base, kind });
     else if (kind === "restaurant") restaurants.push({ ...base, kind });

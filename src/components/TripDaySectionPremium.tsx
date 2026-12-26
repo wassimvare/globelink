@@ -33,6 +33,7 @@ import {
   type DayProgramSectionKey,
 } from "@/features/travel/day-program";
 import { refreshTripDayWeather } from "@/lib/trip-weather.functions";
+import { MET_ATTRIBUTION, MET_ATTRIBUTION_URL } from "@/lib/weather/met-norway";
 import { setTripProgramSelection } from "@/lib/trip-program-selection.functions";
 import { geocodePlaceLocation } from "@/lib/place-geocoding.functions";
 import { parseExpenseAmount } from "@/features/travel/trip-journey";
@@ -60,8 +61,10 @@ import {
 
 const WEATHER = [
   { icon: "☀️", label: "Ensoleillé" },
+  { icon: "🌤️", label: "Plutôt ensoleillé" },
   { icon: "⛅️", label: "Clair" },
   { icon: "☁️", label: "Nuageux" },
+  { icon: "🌦️", label: "Averses" },
   { icon: "🌧️", label: "Pluie" },
   { icon: "⛈️", label: "Orage" },
   { icon: "🌫️", label: "Brume" },
@@ -204,7 +207,7 @@ function isAiProgramNote(entry: any) {
   const notes = String(entry?.notes ?? "");
   return (
     /^IA\+\s*·/i.test(title) ||
-    /##\s*Recommandation IA\+/i.test(notes) ||
+    /##\s*Recommandation (?:IA|GlobeLink)\+/i.test(notes) ||
     /###\s*(?:20\d{2}-\d{2}-\d{2}|(?:Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche)\b)/i.test(notes) ||
     /\*\*(?:Matin|Après-midi|Apres-midi|Soir)/i.test(notes)
   );
@@ -313,14 +316,15 @@ function parseProgram(raw: string | null | undefined): ProgramSection[] {
 }
 
 function weatherFromCode(code: number) {
-  if (code === 0) return WEATHER[0];
-  if ([1, 2].includes(code)) return WEATHER[1];
-  if (code === 3) return WEATHER[2];
-  if ([45, 48].includes(code)) return WEATHER[5];
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return WEATHER[3];
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return WEATHER[6];
-  if ([95, 96, 99].includes(code)) return WEATHER[4];
-  return WEATHER[1];
+  const pick = (icon: string) => WEATHER.find((item) => item.icon === icon) ?? WEATHER[2];
+  if (code === 0) return pick("☀️");
+  if ([1, 2].includes(code)) return pick("⛅️");
+  if (code === 3) return pick("☁️");
+  if ([45, 48].includes(code)) return pick("🌫️");
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return pick("🌧️");
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return pick("❄️");
+  if ([95, 96, 99].includes(code)) return pick("⛈️");
+  return pick("⛅️");
 }
 
 function weatherLabel(icon?: string | null) {
@@ -377,7 +381,7 @@ function parseForecastBreakdown(
   if (storedItems.length > 0) {
     return {
       items: storedItems,
-      note: "Budget IA+ synchronisé avec les choix enregistrés dans ce programme.",
+      note: "Budget GlobeLink+ synchronisé avec les choix enregistrés dans ce programme.",
     };
   }
   const raw = String(notes ?? "").replace(/\r/g, "");
@@ -411,7 +415,7 @@ function parseForecastBreakdown(
   if (explicitItems.length > 0 && Math.abs(explicitSum - safeTotal) < 0.011) {
     return {
       items: explicitItems,
-      note: "Ventilation détaillée fournie directement par IA+ pour cette journée.",
+      note: "Ventilation détaillée fournie directement par GlobeLink+ pour cette journée.",
     };
   }
 
@@ -453,14 +457,14 @@ function parseForecastBreakdown(
       });
       return {
         items,
-        note: "Répartition estimée à partir de l’allocation IA+ enregistrée pour ce voyage.",
+        note: "Répartition estimée à partir de l’allocation GlobeLink+ enregistrée pour ce voyage.",
       };
     }
   }
 
   return {
     items: [{ label: "Budget non ventilé", amount: safeTotal }],
-    note: "IA+ n’a pas encore détaillé ce total par poste de dépense.",
+    note: "GlobeLink+ n’a pas encore détaillé ce total par poste de dépense.",
   };
 }
 
@@ -506,7 +510,7 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
       qc.invalidateQueries({ queryKey: ["trip-expenses", tripId] }),
       qc.invalidateQueries({ queryKey: ["trip", tripId] }),
     ]);
-    toast.success("Programme et budget IA+ mis à jour");
+    toast.success("Programme et budget GlobeLink+ mis à jour");
   };
 
   const clearProgramSelection = async (sectionKey: DayProgramSectionKey) => {
@@ -518,7 +522,7 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
       qc.invalidateQueries({ queryKey: ["trip-expenses", tripId] }),
       qc.invalidateQueries({ queryKey: ["trip", tripId] }),
     ]);
-    toast.success("Choix retiré et budget IA+ recalculé");
+    toast.success("Choix retiré et budget GlobeLink+ recalculé");
   };
 
   const noteCount = entries.filter((entry) => entry.kind === "note" && !isInternalJournalEntry(entry)).length + (meta?.notes ? 1 : 0);
@@ -566,6 +570,9 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
     .map((entry) => String(entry.title ?? "").trim())
     .filter(Boolean)
     .slice(0, 6);
+  const dayCity = [...otherEntries, ...allEntries]
+    .map((entry) => String(entry.city ?? "").trim())
+    .find(Boolean);
   const dayContext = dayPlaces.length
     ? ` Les éléments déjà prévus sont : ${dayPlaces.join(", ")}.`
     : " La journée est encore vide.";
@@ -640,16 +647,16 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
 
             <div className="mt-4 rounded-2xl border border-violet-400/20 bg-gradient-to-r from-violet-500/[0.06] to-cyan-500/[0.05] p-3">
               <div className="mb-2 text-xs font-semibold text-violet-500">
-                GlobeLink IA · cette journée
+                Recherche GlobeLink et GlobeLink+ · cette journée
               </div>
               <AIContextActions
-                destination={dateLabel}
-                freePrompt={`Aide-moi à améliorer ma journée du ${dateLabel} avec des conseils simples et réalistes.${dayContext}`}
+                destination={dayCity || undefined}
+                freePrompt={dayCity ? `que faire à ${dayCity}` : ""}
                 proPrompt={`Organise précisément uniquement la journée du ${dateLabel} (${day}) dans mon voyage GlobeLink, sans réécrire les autres journées. Lis mon carnet, tiens compte des étapes déjà prévues, des trajets et du budget restant. Réorganise les horaires et les lieux déjà prévus sans les refacturer et propose des alternatives économiques. Ne change pas les autres journées.${dayContext}`}
                 proMode="plan"
                 tripId={tripId}
-                freeLabel="Conseil pour cette journée"
-                proLabel="Organiser ma journée avec IA+"
+                freeLabel="Lieux à découvrir"
+                proLabel="Organiser ma journée avec GlobeLink+"
                 compact
               />
             </div>
@@ -786,7 +793,7 @@ export function TripDaySectionPremium({ index, day, tripId, userId, meta, entrie
             </span>
             {dayForecast > 0 && (
               <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                {dayForecast.toFixed(2)} € prévu IA+
+                {dayForecast.toFixed(2)} € prévu GlobeLink+
               </span>
             )}
           </span>
@@ -900,14 +907,14 @@ function ForecastExpenseRow({
           <button
             type="button"
             className="flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-primary/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:px-3"
-            aria-label={`Voir le détail des dépenses prévues IA+ de ${Number(expense.amount).toFixed(2)} euros`}
+            aria-label={`Voir le détail des dépenses prévues GlobeLink+ de ${Number(expense.amount).toFixed(2)} euros`}
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
               <Icon className="h-4.5 w-4.5" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium sm:text-base">{title}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Prévision IA+ · Voir les dépenses</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Prévision GlobeLink+ · Voir les dépenses</p>
             </div>
             <span className="tabular-nums text-base font-bold text-primary">
               {Number(expense.amount).toFixed(2)} €
@@ -917,7 +924,7 @@ function ForecastExpenseRow({
         </DialogTrigger>
         <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Détail des dépenses prévues IA+</DialogTitle>
+            <DialogTitle>Détail des dépenses prévues GlobeLink+</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
@@ -984,7 +991,7 @@ function ForecastExpenseRow({
               <p className="text-xs leading-relaxed text-muted-foreground">{breakdown.note}</p>
             )}
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Ces montants sont des prévisions IA+ et ne sont pas comptés comme des dépenses réelles tant que tu ne les ajoutes pas toi-même au carnet.
+              Ces montants sont des prévisions GlobeLink+ et ne sont pas comptés comme des dépenses réelles tant que tu ne les ajoutes pas toi-même au carnet.
             </p>
           </div>
         </DialogContent>
@@ -1018,6 +1025,7 @@ function WeatherEditor({
       <DialogTrigger asChild>
         <button
           type="button"
+          title="Prévision indicative · données MET Norway (CC BY 4.0)"
           className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-background/70 px-4 text-sm font-medium transition hover:border-primary/40"
         >
           {loading ? (
@@ -1063,6 +1071,18 @@ function WeatherEditor({
             value={draftTemp}
             onChange={(event) => setDraftTemp(event.target.value)}
           />
+          <p className="text-xs text-muted-foreground">
+            Prévision automatique indicative, jusqu'à 9 jours à l'avance :{" "}
+            <a
+              href={MET_ATTRIBUTION_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              {MET_ATTRIBUTION}
+            </a>
+            . Vous pouvez la corriger à la main.
+          </p>
         </div>
         <DialogFooter>
           <Button

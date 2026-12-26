@@ -1,10 +1,11 @@
 # Catalogue et photos sur le Raspberry
 
-Le site consulte le catalogue local avant les sources publiques, puis Google en
-secours. Les pages Destinations n'appellent Google que pour les catégories encore
-insuffisantes. Les résultats OpenStreetMap obtenus côté serveur sont enregistrés
-dans `external_catalog_items` ; les données et photos Google ne sont pas copiées
-dans cette bibliothèque permanente.
+Le site consulte le catalogue local avant les sources publiques ouvertes
+(OpenStreetMap, Wikivoyage, Wikidata). Google n'est plus utilisé. Les résultats
+obtenus côté serveur sont enregistrés dans `external_catalog_items`, avec leur
+source et leur licence. La recherche, le planificateur et la collecte des
+sources ouvertes sont décrits dans `docs/zero-cost-search.md`, y compris
+l'option `--zero-cost` du script ci-dessous.
 
 Les photos réutilisables Wikimedia sont enregistrées dans `catalog-media`, avec
 leur auteur, leur source et leur licence. Leur URL publique est reconstruite avec
@@ -55,6 +56,6 @@ Si les origines diffèrent, le code refuse d'écrire dans l'ancien catalogue.
 ## Vérification effectuée dans le dépôt
 
 Les tests couvrent les URLs de photos migrées, le rejet des chemins et licences
-invalides, la priorité local/public/Google et la persistance limitée aux données
-OSM. L'exécution réelle des fonctions, le téléchargement de photos et les crons
+invalides, la priorité local puis sources publiques, et la persistance limitée
+aux données ouvertes. L'exécution réelle des fonctions, le téléchargement de photos et les crons
 doivent être confirmés sur le Raspberry par le résultat du script.

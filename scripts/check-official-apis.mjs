@@ -1,9 +1,5 @@
 const providers = [
   {
-    label: "Google Places (hôtels, restaurants, attractions)",
-    required: ["GOOGLE_PLACES_API_KEY", "GLOBELINK_GOOGLE_PLACES_API_KEY", "GOOGLE_MAPS_API_KEY"],
-  },
-  {
     label: "Ticketmaster Discovery (événements)",
     required: ["TICKETMASTER_API_KEY"],
   },
@@ -26,4 +22,15 @@ if (configuredCount === 0) {
   console.log(
     "Aucune cle API officielle detectee. GlobeLink n'inventera ni lieu, ni note, ni photo.",
   );
+}
+
+const obsolete = [
+  "GOOGLE_PLACES_API_KEY",
+  "GLOBELINK_GOOGLE_PLACES_API_KEY",
+  "GOOGLE_MAPS_API_KEY",
+  "GEMINI_API_KEY",
+  "GOOGLE_GENERATIVE_AI_API_KEY",
+].filter((name) => String(process.env[name] ?? "").trim().length > 0);
+if (obsolete.length) {
+  console.log(`Variables obsolètes à retirer (GlobeLink ne les lit plus) : ${obsolete.join(", ")}`);
 }

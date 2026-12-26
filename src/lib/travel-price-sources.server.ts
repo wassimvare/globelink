@@ -4,7 +4,6 @@ const MAX_TRUSTED_SOURCES = 14;
 export type TravelPriceCategory = "hotel" | "activity" | "restaurant" | "transport" | "general";
 export type TravelSourceAuthority =
   | "booking_api"
-  | "google_places"
   | "verified_catalog"
   | "official_candidate"
   | "booking"
@@ -194,7 +193,6 @@ export function priceSearchCategories(context: TravelPriceSearchContext): Travel
 
 function sourcePriority(source: TravelPriceSource) {
   if (source.authority === "booking_api") return 100;
-  if (source.authority === "google_places") return 80;
   if (source.authority === "verified_catalog") return 70;
   if (source.priceUsable) return 50;
   if (source.authority === "booking" || source.authority === "getyourguide") return 40;
@@ -269,8 +267,15 @@ export function buildSpecs(context: TravelPriceSearchContext): TavilySpec[] {
   // rechercher des autorités publiques avant les sources commerciales.
   if (context.mode === "safety") {
     const governmentDomains = [
-      "diplomatie.gouv.fr", "service-public.fr", "eda.admin.ch", "gov.uk",
-      "travel.state.gov", "europa.eu", "canada.ca", "smartraveller.gov.au", "who.int",
+      "diplomatie.gouv.fr",
+      "service-public.fr",
+      "eda.admin.ch",
+      "gov.uk",
+      "travel.state.gov",
+      "europa.eu",
+      "canada.ca",
+      "smartraveller.gov.au",
+      "who.int",
     ];
     return [
       {
@@ -398,9 +403,10 @@ export async function searchPriorityTravelPriceSources(
   const fallback = await tavilySearch(apiKey, {
     category: "general",
     authority: "fallback",
-    query: context.mode === "safety"
-      ? `${destinationLabel(context)} ${dateLabel(context)} ${cleanText(context.query, 700)} formalités visa passeport santé sécurité conseils voyageurs source officielle`
-      : `${destinationLabel(context)} ${dateLabel(context)} ${cleanText(context.query, 700)} voyage prix tarifs horaires disponibilité`,
+    query:
+      context.mode === "safety"
+        ? `${destinationLabel(context)} ${dateLabel(context)} ${cleanText(context.query, 700)} formalités visa passeport santé sécurité conseils voyageurs source officielle`
+        : `${destinationLabel(context)} ${dateLabel(context)} ${cleanText(context.query, 700)} voyage prix tarifs horaires disponibilité`,
     maxResults: 6,
     searchDepth: "advanced",
   });
@@ -421,17 +427,15 @@ export function travelSourcePromptLabel(source: TravelPriceSource) {
   const authority =
     source.authority === "booking_api"
       ? "BOOKING.COM DEMAND API — TARIF DATÉ VÉRIFIÉ"
-      : source.authority === "google_places"
-        ? "GOOGLE PLACES — ÉTABLISSEMENT VÉRIFIÉ, PRIX NON FOURNI"
-        : source.authority === "verified_catalog"
-          ? "CATALOGUE GLOBELINK VÉRIFIÉ — PRIX NON DATÉ"
-          : source.authority === "booking"
-            ? "BOOKING.COM"
-            : source.authority === "getyourguide"
-              ? "GETYOURGUIDE"
-              : source.authority === "official_candidate"
-                ? "SOURCE OFFICIELLE À CONFIRMER"
-                : "WEB SECONDAIRE";
+      : source.authority === "verified_catalog"
+        ? "CATALOGUE GLOBELINK VÉRIFIÉ — PRIX NON DATÉ"
+        : source.authority === "booking"
+          ? "BOOKING.COM"
+          : source.authority === "getyourguide"
+            ? "GETYOURGUIDE"
+            : source.authority === "official_candidate"
+              ? "SOURCE OFFICIELLE À CONFIRMER"
+              : "WEB SECONDAIRE";
   const priceStatus =
     source.authority === "booking_api" && source.priceUsable
       ? "PRIX UTILISABLE POUR LES DATES ET L'OCCUPATION INDIQUÉES"

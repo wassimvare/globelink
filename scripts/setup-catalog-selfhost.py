@@ -3,6 +3,8 @@
 
 Run on the Raspberry: sudo python3 scripts/setup-catalog-selfhost.py --public-url https://...
 No package installation, Compose rewrite, user-data deletion, or cloud access.
+--zero-cost also applies the search engine and open-sources migrations after a
+full backup of the public schema (see docs/zero-cost-search.md).
 """
 import argparse
 import datetime
@@ -21,6 +23,10 @@ from urllib.parse import quote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 NAMES = ("sync-travel-catalog", "cache-catalog-media")
+ZERO_COST_MIGRATIONS = (
+    "20261216120000_zero_cost_search_engine.sql",
+    "20261217120000_zero_cost_open_sources.sql",
+)
 
 
 def run(args, data=None):
@@ -31,8 +37,28 @@ def run(args, data=None):
     return result.stdout.strip()
 
 
+def image_repository(reference):
+    """« ghcr.io/supabase/postgres:15.8@sha256:… » -> « ghcr.io/supabase/postgres »."""
+    name = reference.split("@", 1)[0]
+    last = name.rsplit("/", 1)[-1]
+    if ":" in last:
+        name = name[: len(name) - len(last)] + last.split(":", 1)[0]
+    return name
+
+
+def image_matches(reference, image):
+    # Correspondance exacte du dépôt : « supabase/postgres » ne doit pas
+    # attraper « supabase/postgres-meta ».
+    repository = image_repository(reference)
+    return repository == image or repository.endswith("/" + image)
+
+
 def select_container(containers, image, explicit):
-    matches = [c for c in containers if (c["Name"].lstrip("/") == explicit if explicit else image in c["Config"]["Image"])]
+    matches = [
+        c
+        for c in containers
+        if (c["Name"].lstrip("/") == explicit if explicit else image_matches(c["Config"]["Image"], image))
+    ]
     if len(matches) != 1:
         names = ", ".join(c["Name"].lstrip("/") for c in matches) or "aucun"
         raise RuntimeError(f"Conteneur {image} non unique : {names}. Préciser --db-container ou --functions-container.")
@@ -54,15 +80,40 @@ def public_origin(value):
     return value.rstrip("/")
 
 
-def request(url, headers, body):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+def _masked_body(error, headers):
     try:
-        with urllib.request.urlopen(req, timeout=150) as response:
-            return json.load(response)
-    except urllib.error.HTTPError as error:
-        raise RuntimeError(f"Fonction inaccessible : HTTP {error.code}. Vérifier le routage et les journaux Edge Functions dans Coolify.") from None
-    except (urllib.error.URLError, TimeoutError):
-        raise RuntimeError("Fonction injoignable ou délai dépassé ; vérifier le tunnel et les journaux Coolify.") from None
+        text = error.read(300).decode(errors="replace")
+    except Exception:  # noqa: BLE001 - message d'erreur seulement
+        return ""
+    for value in headers.values():
+        if value and len(value) >= 8:
+            text = text.replace(value, "«masqué»")
+    return text.strip()
+
+
+def request(url, headers, body, wait_seconds=0):
+    """POST JSON. Avec wait_seconds, patiente tant que la passerelle répond
+    502/503/504 ou que le service est injoignable (redémarrage en cours)."""
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=150) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            detail = _masked_body(error, headers)
+            if error.code in (502, 503, 504) and time.monotonic() < deadline:
+                time.sleep(5)
+                continue
+            message = f"Fonction inaccessible : HTTP {error.code}"
+            if detail:
+                message += f" ({detail})"
+            raise RuntimeError(message + ". Vérifier le routage et les journaux Edge Functions dans Coolify.") from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if time.monotonic() < deadline:
+                time.sleep(5)
+                continue
+            raise RuntimeError("Fonction injoignable ou délai dépassé ; vérifier le tunnel et les journaux Coolify.") from None
 
 
 def main():
@@ -71,6 +122,7 @@ def main():
     parser.add_argument("--db-container")
     parser.add_argument("--functions-container")
     parser.add_argument("--check-only", action="store_true", help="Inspection locale, aucune modification")
+    parser.add_argument("--zero-cost", action="store_true", help="Appliquer aussi la recherche GlobeLink et les sources ouvertes (sauvegarde complète avant)")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise RuntimeError("Relancer avec sudo pour accéder aux volumes Docker.")
@@ -115,13 +167,26 @@ def main():
             shutil.copytree(target / name, backup / name)
     schema = run(["docker", "exec", "-u", "postgres", db["Id"], "pg_dump", "-U", "postgres", "-d", db_name, "--schema-only", "--schema=public"])
     (backup / "public-schema.sql").write_text(schema)
+    if args.zero_cost:
+        # Sauvegarde complète (schéma + données) du schéma public avant les nouvelles migrations.
+        dump = "/tmp/globelink-before-zero-cost.dump"
+        run(["docker", "exec", "-u", "postgres", db["Id"], "pg_dump", "-U", "postgres", "-d", db_name, "-Fc", "--schema=public", "-f", dump])
+        run(["docker", "cp", f"{db['Id']}:{dump}", str(backup / "public-full.dump")])
+        run(["docker", "exec", "-u", "postgres", db["Id"], "rm", "-f", dump])
+        (backup / "public-full.dump").chmod(0o600)
+        print(f"Sauvegarde complète du schéma public : {backup / 'public-full.dump'}", flush=True)
     config_path = target / "_shared" / "catalog-runtime.json"
     previous = json.loads(config_path.read_text()) if config_path.exists() else {}
     secret = settings.get("CATALOG_SYNC_SECRET") or previous.get("syncSecret") or secrets.token_urlsafe(40)
     if len(secret) < 24:
         raise RuntimeError("CATALOG_SYNC_SECRET existant trop court ; le corriger dans Coolify.")
     for name in NAMES:
-        shutil.copytree(ROOT / "supabase/functions" / name, target / name, dirs_exist_ok=True)
+        shutil.copytree(
+            ROOT / "supabase/functions" / name,
+            target / name,
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns("*.test.ts", "testing"),
+        )
     (target / "_shared").mkdir(exist_ok=True)
     shutil.copy2(ROOT / "supabase/functions/_shared/catalog-runtime.ts", target / "_shared/catalog-runtime.ts")
     # The worker shares the service-role environment already; keep runtime config out of Git.
@@ -132,8 +197,17 @@ def main():
     migrations = ROOT / "supabase/migrations"
     statements = (migrations / "20260905081916_catalog_local_first_media_cache.sql").read_text()
     statements += "\n" + (migrations / "20260922164514_catalog_self_hosted_runtime.sql").read_text()
+    # Secret et adresse publique lisibles depuis le coffre : certaines versions
+    # d'Edge Runtime n'embarquent pas catalog-runtime.json avec les fonctions.
+    statements += "\n" + (migrations / "20261221120000_catalog_runtime_from_vault.sql").read_text()
+    statements += "\n" + (migrations / "20261226120000_catalog_media_retry_blocked_host.sql").read_text()
     statements += "\nselect public.configure_catalog_daily_cron(" + ",".join(map(sql_literal, [internal, key, secret])) + ");"
     statements += "\nselect public.configure_catalog_media_daily_cron();"
+    statements += "\nselect public.set_catalog_public_url(" + sql_literal(args.public_url) + ");"
+    if args.zero_cost:
+        for name in ZERO_COST_MIGRATIONS:
+            statements += "\n" + (migrations / name).read_text()
+        statements += "\nselect public.configure_catalog_open_sources_cron('25 5 * * *');"
     statements += "\nnotify pgrst, 'reload schema';"
     sql("begin;\n" + statements + "\ncommit;")
     run(["docker", "restart", edge["Id"]])
@@ -142,8 +216,10 @@ def main():
     if key.startswith("eyJ"):
         headers["Authorization"] = "Bearer " + key
     # A small photo batch verifies the actual worker/database/storage path before the long sync.
-    time.sleep(3)
-    photo = request(args.public_url + "/functions/v1/cache-catalog-media", headers, {"limit": 5})
+    # Sur un Raspberry Pi, le redémarrage d'Edge Runtime peut prendre plus d'une minute.
+    print("Attente du redémarrage des fonctions (jusqu'à 2 minutes)…", flush=True)
+    time.sleep(5)
+    photo = request(args.public_url + "/functions/v1/cache-catalog-media", headers, {"limit": 5}, wait_seconds=120)
     print("Premier lot photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed")}), flush=True)
     print("Remplissage du catalogue en cours…", flush=True)
     sync = request(args.public_url + "/functions/v1/sync-travel-catalog", headers, {"triggerSource": "self-hosted-setup"})
@@ -153,7 +229,17 @@ def main():
     if photo.get("ok") is not True:
         raise RuntimeError("Le remplissage photo n'a pas confirmé son succès ; consulter les journaux.")
     print("Photos : " + json.dumps({k: photo.get(k) for k in ("processed", "cached", "skipped", "failed")}), flush=True)
-    print(sql("select jobname || ' : ' || schedule || ' ; actif=' || active from cron.job where jobname in ('globelink-daily-catalog','globelink-daily-catalog-media') order by jobname;"))
+    if args.zero_cost:
+        print("Sources ouvertes (Wikidata, Wikivoyage) : premier passage…", flush=True)
+        try:
+            opened = request(args.public_url + "/functions/v1/sync-travel-catalog", headers, {"mode": "open-sources", "triggerSource": "self-hosted-setup"})
+            print("Sources ouvertes : " + json.dumps({k: opened.get(k) for k in ("status", "imported", "guides", "facts", "enriched")}), flush=True)
+            if opened.get("errors"):
+                print("Erreurs signalées : " + json.dumps(opened.get("errors"), ensure_ascii=False)[:800], flush=True)
+        except RuntimeError as error:
+            # Non bloquant : migrations et cron sont en place, le passage de 05:25 réessaiera.
+            print("Avertissement sources ouvertes : " + str(error) + " (voir catalog_sync_runs)", flush=True)
+    print(sql("select jobname || ' : ' || schedule || ' ; actif=' || active from cron.job where jobname in ('globelink-daily-catalog','globelink-daily-catalog-media','globelink-daily-open-sources') order by jobname;"))
     print(sql("select 'Lieux OSM : ' || count(*) || ' ; photos stockées : ' || count(*) filter (where tags->>'catalog_image_status'='cached') from public.external_catalog_items where provider='openstreetmap';"))
     sample_path = sql("select tags->>'catalog_image_storage_path' from public.external_catalog_items where provider='openstreetmap' and tags->>'catalog_image_status'='cached' and coalesce(tags->>'catalog_image_storage_path','') <> '' limit 1;")
     if sample_path:

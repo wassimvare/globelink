@@ -132,7 +132,7 @@ function ProductAnalyticsPage() {
               <MetricCard label="Pages vues" value={data.page_views} icon={RouteIcon} />
               <MetricCard label="Explorer" value={data.explorer_opens} icon={Compass} />
               <MetricCard label="Voyage" value={data.voyage_opens} icon={Notebook} />
-              <MetricCard label="GlobeLink IA" value={data.ai_opens} icon={Sparkles} />
+              <MetricCard label="Recherche GlobeLink" value={data.ai_opens} icon={Sparkles} />
               <MetricCard label="Travel Match" value={data.travel_match_opens} icon={Heart} />
               <MetricCard label="Voyages créés" value={data.trips_created} icon={PlusCircle} />
             </section>

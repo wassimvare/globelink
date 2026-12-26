@@ -39,10 +39,12 @@ import { Input } from "@/components/ui/input";
 import { TripBudgetTravelersFields } from "@/components/trips/TripBudgetTravelersFields";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { geocodeDestinationLocation } from "@/lib/place-geocoding.functions";
 import { useAuth } from "@/lib/auth-context";
 import {
   MAP_TILE_ATTRIBUTION,
   MAP_TILE_MAX_ZOOM,
+  MAP_TILE_POLICY_OPTIONS,
   MAP_TILE_URL,
 } from "@/lib/map-tiles";
 import { finalizeTrip } from "@/lib/trip-finalize.functions";
@@ -323,7 +325,7 @@ function TripDetail() {
                   </div>
                   <div className="mt-3 rounded-xl border border-border/70 bg-background/45 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-muted-foreground">Prévisions IA+ enregistrées (non dépensées)</span>
+                      <span className="text-muted-foreground">Prévisions GlobeLink+ enregistrées (non dépensées)</span>
                       <span className="font-semibold tabular-nums">{forecastTotal.toFixed(2)} €</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -337,14 +339,14 @@ function TripDetail() {
                       </span>
                     </div>
                     <p className="mt-2 leading-relaxed text-muted-foreground">
-                      Une réorganisation IA+ sans nouvelle prévision validée modifie le programme,
+                      Une réorganisation GlobeLink+ sans nouvelle prévision validée modifie le programme,
                       mais ne change pas les montants du budget.
                     </p>
                   </div>
                 </>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-muted-foreground">Prévision IA+ du voyage</span>
+                  <span className="text-muted-foreground">Prévision GlobeLink+ du voyage</span>
                   <span className="rounded-full bg-primary/10 px-2.5 py-1 font-semibold tabular-nums text-primary">
                     {forecastTotal.toFixed(2)} € prévu · ajoute un budget pour suivre l’écart
                   </span>
@@ -371,20 +373,20 @@ function TripDetail() {
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <div className="flex items-center gap-2 text-sm font-bold text-violet-500">
-                  <Sparkles className="h-4 w-4" /> GlobeLink IA dans ce voyage
+                  <Sparkles className="h-4 w-4" /> Recherche GlobeLink et GlobeLink+ dans ce voyage
                 </div>
                 <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                  Demande un conseil rapide gratuitement, ou laisse IA+ lire ce carnet précis pour réorganiser tes journées, ton budget et tes étapes.
+                  Demande un conseil rapide gratuitement, ou laisse GlobeLink+ lire ce carnet précis pour réorganiser tes journées, ton budget et tes étapes.
                 </p>
               </div>
               <AIContextActions
                 destination={[trip.city, trip.country].filter(Boolean).join(", ")}
-                freePrompt={`Donne-moi des conseils généraux pour un voyage à ${[trip.city, trip.country].filter(Boolean).join(", ") || trip.title}, notamment pour organiser mes journées efficacement.`}
+                freePrompt={`que faire à ${trip.city || trip.title}`}
                 proPrompt={`Analyse le voyage "${trip.title}" dans mon carnet GlobeLink et organise ou réorganise mes journées de façon réaliste, en réduisant les trajets et en respectant mon budget.`}
                 proMode="plan"
                 tripId={id}
-                freeLabel="Conseil rapide"
-                proLabel="Organiser ce voyage avec IA+"
+                freeLabel="Lieux à découvrir"
+                proLabel="Organiser ce voyage avec GlobeLink+"
                 compact
               />
             </div>
@@ -1021,6 +1023,7 @@ function TripRouteMap({ entries, zoomLevel = 4 }: { entries: any[]; zoomLevel?: 
         attribution={MAP_TILE_ATTRIBUTION}
         maxZoom={MAP_TILE_MAX_ZOOM}
         url={MAP_TILE_URL}
+        {...MAP_TILE_POLICY_OPTIONS}
       />
       <Polyline positions={path} pathOptions={{ color: "#0ea5e9", weight: 3, dashArray: "6 6" }} />
       {geo.map((entry, index) => {
@@ -1038,23 +1041,15 @@ function TripRouteMap({ entries, zoomLevel = 4 }: { entries: any[]; zoomLevel?: 
 
 // recap-media-map-fix
 async function geocodeRecapLocation(city?: string | null, country?: string | null) {
-  const query = [city, country].filter(Boolean).join(", ").trim();
+  // Géocodage côté serveur : villes connues de GlobeLink, sinon Nominatim
+  // (cache, une requête par seconde au plus). Plus d'appel direct à Open-Meteo.
+  const query = String(city ?? "").trim() || String(country ?? "").trim();
   if (!query) return null;
   try {
-    const response = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=fr&format=json`,
-    );
-    if (!response.ok) return null;
-    const payload = (await response.json()) as {
-      results?: Array<{ latitude: number; longitude: number; country?: string; name?: string }>;
-    };
-    const requestedCountry = String(country ?? "").trim().toLocaleLowerCase("fr");
-    const result =
-      payload.results?.find((item) =>
-        requestedCountry ? String(item.country ?? "").toLocaleLowerCase("fr").includes(requestedCountry) : true,
-      ) ?? payload.results?.[0];
-    if (!result || !Number.isFinite(result.latitude) || !Number.isFinite(result.longitude)) return null;
-    return { lat: Number(result.latitude), lng: Number(result.longitude) };
+    const result = await geocodeDestinationLocation({
+      data: { city: query, country: String(country ?? "").trim() },
+    });
+    return result ? { lat: result.lat, lng: result.lng } : null;
   } catch {
     return null;
   }

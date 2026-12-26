@@ -516,9 +516,9 @@ function friendlyRoute(route: string) {
     "/activities": "Explorer · Activités",
     "/trips": "Voyage",
     "/match": "Travel Match",
-    "/ai-pro": "GlobeLink IA+",
-    "/ai-trip": "GlobeLink IA",
-    "/intelligence": "GlobeLink IA",
+    "/ai-pro": "GlobeLink+",
+    "/ai-trip": "Recherche GlobeLink",
+    "/intelligence": "Recherche GlobeLink",
   };
   if (labels[route]) return labels[route];
   if (route.startsWith("/trips/")) return "Carnet de voyage";

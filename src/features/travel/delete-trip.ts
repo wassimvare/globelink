@@ -29,10 +29,10 @@ export function isTripAiArchiveConflict(error: DatabaseError | null): boolean {
 }
 
 /**
- * When the trip deletion cascades to IA+ day entries, an older AFTER DELETE
+ * When the trip deletion cascades to GlobeLink+ day entries, an older AFTER DELETE
  * archive trigger can try to insert a child entry under an already-deleted
  * trip (23503). First try the normal, atomic FK cascade. Only for that precise
- * error, temporarily disarm the IA+ title predicate and retry. If the retry
+ * error, temporarily disarm the GlobeLink+ title predicate and retry. If the retry
  * fails, restore every changed title, leaving the journal intact.
  */
 export async function deleteTripWithArchiveRecovery(gateway: TripDeletionGateway): Promise<void> {
@@ -57,7 +57,7 @@ export async function deleteTripWithArchiveRecovery(gateway: TripDeletionGateway
     if (failedRestores.some(Boolean)) {
       throw new Error("La suppression a été interrompue et certaines journées n'ont pas pu être restaurées. Contacte le support avant de réessayer.");
     }
-    throw deletionError(parked.error, "Impossible de préparer les journées IA+ sans perte de données.");
+    throw deletionError(parked.error, "Impossible de préparer les journées GlobeLink+ sans perte de données.");
   }
 
   try {
@@ -68,7 +68,7 @@ export async function deleteTripWithArchiveRecovery(gateway: TripDeletionGateway
   } catch (error) {
     const restores = await Promise.all(rows.map((day) => gateway.restoreAiDay(day)));
     if (restores.some(Boolean)) {
-      throw new Error("La suppression a échoué et certaines journées IA+ n'ont pas pu être restaurées. Contacte le support avant de réessayer.");
+      throw new Error("La suppression a échoué et certaines journées GlobeLink+ n'ont pas pu être restaurées. Contacte le support avant de réessayer.");
     }
     throw error;
   }

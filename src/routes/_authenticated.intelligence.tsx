@@ -21,11 +21,11 @@ import { AI_OFFERS } from "@/features/ai/ai-offers";
 export const Route = createFileRoute("/_authenticated/intelligence")({
   head: () => ({
     meta: [
-      { title: "GlobeLink IA — Choisir ton assistant" },
+      { title: "GlobeLink — Recherche gratuite et GlobeLink+" },
       {
         name: "description",
         content:
-          "Choisis entre GlobeLink IA gratuit pour trouver des idées et IA+ pour rechercher, comparer et organiser ton voyage avec ton carnet.",
+          "Choisis entre la Recherche GlobeLink gratuite et GlobeLink+ pour organiser ton voyage avec ton carnet.",
       },
     ],
   }),
@@ -33,11 +33,11 @@ export const Route = createFileRoute("/_authenticated/intelligence")({
 });
 
 const FREE_FEATURES = [
-  "Questions et conseils rapides",
-  "Idées de destinations",
-  "Exemple de journée",
-  "Conseils généraux sur le budget et l’organisation",
-  "40 demandes de chat par jour",
+  "Recherche en langage courant (« resto pas cher à Lisbonne »)",
+  "Restaurants, hébergements, musées, nature",
+  "Filtres budget, accessibilité, ouvert maintenant",
+  "Source et licence affichées sur chaque fiche",
+  "Sans intelligence artificielle, sans quota payant",
 ];
 
 const PRO_FEATURES = [
@@ -70,7 +70,7 @@ function IntelligencePage() {
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(75,217,230,0.12),transparent_35%),radial-gradient(circle_at_88%_12%,rgba(139,92,246,0.15),transparent_32%)]" />
           <div className="relative mx-auto max-w-3xl text-center">
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">
-              <Sparkles className="h-4 w-4" /> GlobeLink IA
+              <Sparkles className="h-4 w-4" /> Assistant GlobeLink
             </div>
             <h1 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-5xl">
               Ton assistant voyage
@@ -79,7 +79,7 @@ function IntelligencePage() {
               Choisis la version qui correspond à ton besoin.
             </p>
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Une version gratuite pour t’inspirer, et IA+ pour rechercher de vraies options, comparer et organiser ton voyage avec beaucoup plus de contexte.
+              Une recherche gratuite dans le catalogue de sources ouvertes pour t’inspirer, et GlobeLink+ pour comparer et organiser ton voyage jour par jour avec ton carnet (planificateur à règles, sans IA générative).
             </p>
           </div>
 
@@ -92,7 +92,7 @@ function IntelligencePage() {
                 <div>
                   <div className="text-xl font-bold text-cyan-500">{AI_OFFERS.free.label}</div>
                   <p className="mt-0.5 text-sm text-muted-foreground">
-                    Pour t’inspirer et préparer les grandes lignes.
+                    Pour trouver des lieux dans le catalogue ouvert de GlobeLink.
                   </p>
                 </div>
               </div>
@@ -107,12 +107,12 @@ function IntelligencePage() {
               </div>
 
               <div className="mt-5 rounded-2xl border border-border/60 bg-background/55 p-3 text-xs leading-relaxed text-muted-foreground">
-                <strong className="text-foreground">Ce que le gratuit ne fait pas :</strong> il ne consulte pas ton carnet et ne recherche pas les prix, disponibilités ou établissements en temps réel.
+                <strong className="text-foreground">Ce que la recherche gratuite ne fait pas :</strong> ce n’est pas une IA ; elle ne consulte pas ton carnet et ne garantit ni prix, ni horaires, ni disponibilités.
               </div>
 
               <Button asChild variant="outline" className="mt-5 w-full rounded-2xl border-cyan-400/30">
                 <Link to={AI_OFFERS.free.route}>
-                  <Wand2 className="mr-2 h-4 w-4" /> Utiliser l’IA gratuite
+                  <Wand2 className="mr-2 h-4 w-4" /> Utiliser la recherche gratuite
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -164,7 +164,7 @@ function IntelligencePage() {
 
               <Button asChild className="relative mt-6 w-full rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-500 to-cyan-500 text-white shadow-lg shadow-violet-500/20 hover:opacity-95">
                 <Link to={AI_OFFERS.plus.route}>
-                  <Crown className="mr-2 h-4 w-4" /> {hasPlus ? "Ouvrir IA+" : "Découvrir IA+ — 7 jours gratuits"}
+                  <Crown className="mr-2 h-4 w-4" /> {hasPlus ? "Ouvrir GlobeLink+" : "Découvrir GlobeLink+ — 7 jours gratuits"}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
