@@ -9,7 +9,25 @@ import {
   type SearchRpcClient,
 } from "./catalog-search";
 import { parseCityGuide, type CityGuide } from "./city-guide";
-import { parseTravelQuery, type ParsedTravelQuery } from "./query-parser";
+import { parseTravelQuery, suggestCity, type ParsedTravelQuery } from "./query-parser";
+import {
+  detectQuestionIntent,
+  INTENT_LABELS,
+  leadingPlaceName,
+  stripIntentWords,
+  type QuestionIntent,
+} from "./question-intent";
+import {
+  loadCitySheet,
+  type CitySheet,
+  type CitySheetSectionKey,
+} from "@/lib/city-sheets/city-sheet";
+import {
+  composeSheetAnswer,
+  mdText,
+  OFFICIAL_SAFETY_ANSWER,
+  trimSheet,
+} from "@/lib/city-sheets/sheet-answer";
 
 export type SearchTurn = { role: "user" | "assistant"; content: string };
 
@@ -24,7 +42,36 @@ export type GlobeLinkSearchAnswer = {
   cityGuide: CityGuide | null;
   upgradeRecommended: boolean;
   premiumReasons: PremiumIntentReason[];
+  /** Question courante reconnue (« que faire à X »…), sinon liste vide. */
+  intents: QuestionIntent[];
+  /** Rubriques de la Fiche GlobeLink utilisées pour répondre (fiche réduite à ces rubriques). */
+  citySheet: CitySheet | null;
+  sheetSections: CitySheetSectionKey[];
+  /** Vrai quand la question n'a pas de réponse précise : seuls les résultats sont montrés. */
+  noPreciseAnswer: boolean;
 };
+
+export const NO_PRECISE_ANSWER =
+  "Je n'ai pas de réponse précise à cette question. Voici les résultats de recherche du catalogue GlobeLink qui s'en rapprochent le plus : vérifie-les auprès de leurs sources.";
+
+/** Lien interne vers la page « Fiche ville ». */
+export function citySheetPath(sheet: Pick<CitySheet, "slug" | "lang">) {
+  return `/villes/${sheet.slug}${sheet.lang === "en" ? "?lang=en" : ""}`;
+}
+
+/** Une requête réduite au nom d'une ville (« Lisbonne ») : on présente la fiche. */
+function onlyCity(parsed: ParsedTravelQuery) {
+  return Boolean(
+    parsed.city &&
+    !parsed.keywords &&
+    !parsed.kinds.length &&
+    !parsed.themes.length &&
+    !parsed.budget &&
+    !parsed.wheelchair &&
+    !parsed.openNow &&
+    !parsed.children,
+  );
+}
 
 /** Reprend la ville de la question précédente : « et des musées ? ». */
 export function withConversationContext(parsed: ParsedTravelQuery, history: SearchTurn[]) {
@@ -52,27 +99,157 @@ export function withConversationContext(parsed: ParsedTravelQuery, history: Sear
 export async function answerGlobeLinkSearch(
   client: SearchRpcClient,
   query: string,
-  options: { history?: SearchTurn[]; limit?: number; now?: Date; withCityGuide?: boolean } = {},
+  options: {
+    history?: SearchTurn[];
+    limit?: number;
+    now?: Date;
+    withCityGuide?: boolean;
+    /** Répondre aux questions courantes avec les Fiches GlobeLink (désactivé par défaut). */
+    withCitySheet?: boolean;
+  } = {},
 ): Promise<GlobeLinkSearchAnswer> {
-  const parsed = withConversationContext(parseTravelQuery(query), options.history ?? []);
+  let parsed = withConversationContext(parseTravelQuery(query), options.history ?? []);
+  const question = options.withCitySheet
+    ? detectQuestionIntent(query)
+    : { intents: [] as QuestionIntent[], days: null, question: false, lang: "fr" as const };
+  // Une requête réduite au nom d'une ville présente sa fiche, si elle existe.
+  const inferredOverview =
+    Boolean(options.withCitySheet) && !question.intents.length && onlyCity(parsed);
+  const intents: QuestionIntent[] = inferredOverview ? ["overview"] : question.intents;
+  if (intents.length) parsed = forQuestion(parsed);
   const outcome = await runCatalogSearch(client, parsed, {
     limit: options.limit ?? 8,
     now: options.now,
   });
   const cityGuide =
-    options.withCityGuide === false || !parsed.city ? null : await loadCityGuide(client, parsed.city);
+    options.withCityGuide === false || !parsed.city
+      ? null
+      : await loadCityGuide(client, parsed.city);
   const premiumIntent = detectPremiumIntent(query);
-  let answer = composeSearchAnswer(parsed, outcome);
-  if (premiumIntent.recommended) answer = `${answer}\n\n${PLANNER_HINT}`;
+  const searchText = composeSearchAnswer(parsed, outcome);
+  const parts: string[] = [];
+  let citySheet: CitySheet | null = null;
+  let sheetSections: CitySheetSectionKey[] = [];
+  let noPreciseAnswer = false;
+
+  if (intents.length && !parsed.city) {
+    parts.push(
+      `Pour répondre (${intents.map((intent) => INTENT_LABELS[intent]).join(", ")}), précise la ville : par exemple « que faire à Lisbonne ? » ou « Lisbonne en 3 jours ».`,
+    );
+    if (intents.includes("safety")) parts.push(OFFICIAL_SAFETY_ANSWER);
+  } else if (intents.length && parsed.city) {
+    const sheet = await loadCitySheet(client, parsed.city, question.lang);
+    const wantsPlan = intents.includes("trip_days") && question.days !== null;
+    if (wantsPlan) {
+      const outline = await loadPlanOutline(client, query, parsed, question.days ?? 3, options.now);
+      if (outline) parts.push(outline);
+    }
+    if (sheet) {
+      const composed = composeSheetAnswer(sheet, intents, { sheetPath: citySheetPath(sheet) });
+      if (composed.sectionKeys.length || composed.missing.length) {
+        parts.push(composed.text);
+        citySheet = composed.sectionKeys.length ? trimSheet(sheet, composed.sectionKeys) : null;
+        sheetSections = composed.sectionKeys;
+      }
+    } else if (!inferredOverview && intents.some((intent) => intent !== "trip_days")) {
+      noPreciseAnswer = !wantsPlan;
+      parts.push(
+        `Je n'ai pas encore de Fiche GlobeLink pour ${mdText(parsed.city)} : je n'ai donc pas de réponse précise à cette question. Voici les résultats de recherche du catalogue.`,
+      );
+      if (intents.includes("safety")) parts.push(OFFICIAL_SAFETY_ANSWER);
+    }
+  } else if (
+    options.withCitySheet &&
+    question.question &&
+    !parsed.kinds.length &&
+    !parsed.themes.length
+  ) {
+    noPreciseAnswer = true;
+    parts.push(NO_PRECISE_ANSWER);
+  }
+
+  parts.push(searchText);
+  if (premiumIntent.recommended && !intents.includes("trip_days")) parts.push(PLANNER_HINT);
+  const understood = intents.length
+    ? [
+        `question : ${intents.map((intent) => INTENT_LABELS[intent]).join(", ")}`,
+        ...parsed.understood,
+      ]
+    : parsed.understood;
   return {
-    answer,
+    answer: parts.join("\n\n"),
     results: outcome.hits.map((hit) => ({ ...hit, highlights: hitHighlights(hit) })),
-    understood: parsed.understood,
+    understood,
     city: parsed.city,
     cityGuide,
     upgradeRecommended: premiumIntent.recommended,
     premiumReasons: premiumIntent.reasons,
+    intents,
+    citySheet,
+    sheetSections,
+    noPreciseAnswer,
   };
+}
+
+/**
+ * Question reconnue : on retire les mots de la formulation des mots-clés, on
+ * corrige une ville mal orthographiée (« que faire a lisbone ») et on reconnaît
+ * une ville hors dictionnaire en tête de phrase (« Avignon en 3 jours »).
+ */
+export function forQuestion(parsed: ParsedTravelQuery): ParsedTravelQuery {
+  let words = stripIntentWords(parsed.keywords).split(" ").filter(Boolean);
+  if (parsed.city) return { ...parsed, keywords: words.join(" ") };
+  for (const word of words) {
+    const suggestion = suggestCity(word);
+    if (!suggestion) continue;
+    words = words.filter((entry) => entry !== word);
+    return {
+      ...parsed,
+      keywords: words.join(" "),
+      city: suggestion.city,
+      country: suggestion.country,
+      latitude: suggestion.lat,
+      longitude: suggestion.lng,
+      understood: [`ville : ${suggestion.city} (orthographe corrigée)`, ...parsed.understood],
+    };
+  }
+  const leading = leadingPlaceName(parsed.raw);
+  if (leading) {
+    return {
+      ...parsed,
+      keywords: words.filter((word) => !leading.words.includes(word)).join(" "),
+      city: leading.name,
+      understood: [`ville : ${leading.name}`, ...parsed.understood],
+    };
+  }
+  return { ...parsed, keywords: words.join(" ") };
+}
+
+/** Programme du planificateur à règles ; null si le catalogue est indisponible. */
+async function loadPlanOutline(
+  client: SearchRpcClient,
+  query: string,
+  parsed: ParsedTravelQuery,
+  days: number,
+  now?: Date,
+) {
+  if (!parsed.city) return null;
+  try {
+    // Import différé : le planificateur importe lui-même ce module.
+    const { buildSearchPlanOutline } = await import("@/lib/city-sheets/sheet-plan.server");
+    const result = await buildSearchPlanOutline(client, {
+      query,
+      city: parsed.city,
+      country: parsed.country,
+      latitude: parsed.latitude,
+      longitude: parsed.longitude,
+      days,
+      now,
+    });
+    return result.text;
+  } catch {
+    return null;
+  }
 }
 
 /** Facultatif : sans la migration « sources ouvertes », la recherche continue sans guide. */

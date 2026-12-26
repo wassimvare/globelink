@@ -49,7 +49,8 @@ export type CitySheetEntry = {
     kind: string;
     title: string;
     image_url: string | null;
-    tags: Record<string, unknown>;
+    /** Seulement des valeurs simples : la fiche passe du serveur au navigateur. */
+    tags: Record<string, string | number | boolean>;
   } | null;
 };
 
@@ -108,6 +109,14 @@ export function httpsLink(value: unknown) {
 
 function day(value: unknown) {
   return str(value, 40).match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? null;
+}
+
+function simpleTags(value: unknown) {
+  const tags: Record<string, string | number | boolean> = {};
+  for (const [key, entry] of Object.entries(record(value)))
+    if (typeof entry === "string" || typeof entry === "number" || typeof entry === "boolean")
+      tags[key.slice(0, 60)] = typeof entry === "string" ? entry.slice(0, 500) : entry;
+  return tags;
 }
 
 function record(value: unknown): Record<string, any> {
@@ -179,7 +188,7 @@ export function parseCitySheet(raw: unknown): CitySheet | null {
                   kind: str(item.kind, 20) || "activity",
                   title: str(item.title, 180),
                   image_url: httpsLink(item.image_url),
-                  tags: record(item.tags),
+                  tags: simpleTags(item.tags),
                 }
               : null,
           };

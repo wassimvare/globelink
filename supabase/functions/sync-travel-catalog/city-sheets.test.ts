@@ -202,4 +202,14 @@ describe("fiches villes : nettoyage et résumé", () => {
     expect(citySheetSlug("Valence", "ES", true)).toBe("valence-es");
     expect(citySheetSlug("New York")).toBe("new-york");
   });
+
+  it("aplatit les listes imbriquées et retire les intertitres de liste", () => {
+    const parts = splitGuideBody(
+      "Lyon est équipée de plusieurs gares principales.\n• En train :\n• • Lyon est reliée à Paris en 2 h.\n• • • • En voiture :\n• vers le nord : Paris, Bourgogne.",
+    );
+    expect(parts.bullets).toEqual([
+      "Lyon est reliée à Paris en 2 h.",
+      "vers le nord : Paris, Bourgogne.",
+    ]);
+  });
 });

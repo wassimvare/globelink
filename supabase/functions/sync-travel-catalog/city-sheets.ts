@@ -273,11 +273,12 @@ export function splitGuideBody(body: string) {
     const line = rawLine.trim();
     if (!line) continue;
     if (line.startsWith("•")) {
-      const bullet = cleanSheetText(line.slice(1));
-      if (bullet.length >= 3) bullets.push(bullet);
+      // Listes imbriquées (« • • … ») : un seul niveau ; « En train : » seul est un intertitre.
+      const bullet = cleanSheetText(line.replace(/^(?:•\s*)+/, ""));
+      if (bullet.length >= 3 && !/^[^.!?]{1,60}\s?:$/.test(bullet)) bullets.push(bullet);
       continue;
     }
-    if (/^[^.!?]{1,60} :$/.test(line)) continue;
+    if (/^[^.!?]{1,60}\s?:$/.test(line)) continue;
     const paragraph = cleanSheetText(line);
     if (paragraph.length >= 20) paragraphs.push(paragraph);
   }
