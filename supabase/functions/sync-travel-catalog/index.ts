@@ -7,6 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { type Area, type CatalogRow, catalogUserAgent } from "./connectors/shared.ts";
 import { fetchOsmArea as fetchOsmConnector } from "./connectors/osm.ts";
+import { handleCitySheets } from "./city-sheets-run.ts";
 import {
   linkOpenSourceDuplicates,
   loadSourceSettings,
@@ -841,6 +842,8 @@ Deno.serve(async (req) => {
   }
 
   if (body.mode === "open-sources") return await handleOpenSources(body, authMode);
+  // Fiches villes : assemblage nocturne sans appel externe (city-sheets-run.ts).
+  if (body.mode === "city-sheets") return await handleCitySheets(db, body, authMode);
   const { settings: sourceSettings, schemaReady } = await loadSourceSettings(db);
 
   // Only a logged-in administrator can bypass the freshness window. The cron

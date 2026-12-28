@@ -42,6 +42,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { OpenSourcesPanel } from "@/components/admin/OpenSourcesPanel";
+import { CitySheetsPanel } from "@/components/admin/CitySheetsPanel";
 import { toast } from "sonner";
 import {
   Shield,
@@ -1414,6 +1415,8 @@ function CatalogTab() {
       </section>
 
       <OpenSourcesPanel areas={areas as any[]} runs={runs as any[]} />
+
+      <CitySheetsPanel />
 
       <section className="surface-card rounded-2xl p-4">
         <h3 className="font-semibold">Zones surveillées</h3>

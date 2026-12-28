@@ -21,6 +21,7 @@ import { DestinationImage } from "@/components/DestinationImage";
 import { Button } from "@/components/ui/button";
 import { AddToTripButton } from "@/components/AddToTripButton";
 import { AIContextActions } from "@/components/AIContextActions";
+import { CitySheetLink } from "@/components/city-sheets/CitySheetLink";
 // AI_CONTEXT_LAYER_V1_DESTINATION
 // ADD_TO_TRIP_EVERYWHERE_V1_DESTINATION
 import { supabase } from "@/integrations/supabase/client";
@@ -415,6 +416,10 @@ function DestinationDetail({ slug }: { slug: string }) {
                 freeLabel="Chercher avec GlobeLink"
                 proLabel="Préparer avec GlobeLink+"
                 dark
+              />
+              <CitySheetLink
+                city={catalogCity}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/40 bg-black/20 px-4 text-sm font-semibold text-white transition hover:bg-white/10"
               />
               <Button
                 asChild

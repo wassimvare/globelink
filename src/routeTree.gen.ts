@@ -54,6 +54,7 @@ import { Route as MarketplaceIdRouteImport } from './routes/marketplace.$id'
 import { Route as PostIdRouteImport } from './routes/post.$id'
 import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
 import { Route as QuestionsSlugRouteImport } from './routes/questions.$slug'
+import { Route as VillesSlugRouteImport } from './routes/villes.$slug'
 import { Route as AuthenticatedMarketplaceNewRouteImport } from './routes/_authenticated.marketplace.new'
 import { Route as AuthenticatedMessagesIndexRouteImport } from './routes/_authenticated.messages.index'
 import { Route as AuthenticatedMessagesIdRouteImport } from './routes/_authenticated.messages.$id'
@@ -294,6 +295,11 @@ const QuestionsSlugRoute = QuestionsSlugRouteImport.update({
   path: '/questions/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VillesSlugRoute = VillesSlugRouteImport.update({
+  id: '/villes/$slug',
+  path: '/villes/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedMarketplaceNewRoute =
   AuthenticatedMarketplaceNewRouteImport.update({
     id: '/marketplace/new',
@@ -400,6 +406,7 @@ export interface FileRoutesByFullPath {
   '/post/$id': typeof PostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/questions/$slug': typeof QuestionsSlugRoute
+  '/villes/$slug': typeof VillesSlugRoute
   '/activities/': typeof ActivitiesIndexRoute
   '/deals/': typeof DealsIndexRoute
   '/destinations/': typeof DestinationsIndexRoute
@@ -455,6 +462,7 @@ export interface FileRoutesByTo {
   '/post/$id': typeof PostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/questions/$slug': typeof QuestionsSlugRoute
+  '/villes/$slug': typeof VillesSlugRoute
   '/activities': typeof ActivitiesIndexRoute
   '/deals': typeof DealsIndexRoute
   '/destinations': typeof DestinationsIndexRoute
@@ -514,6 +522,7 @@ export interface FileRoutesById {
   '/post/$id': typeof PostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/questions/$slug': typeof QuestionsSlugRoute
+  '/villes/$slug': typeof VillesSlugRoute
   '/activities/': typeof ActivitiesIndexRoute
   '/deals/': typeof DealsIndexRoute
   '/destinations/': typeof DestinationsIndexRoute
@@ -573,6 +582,7 @@ export interface FileRouteTypes {
     | '/post/$id'
     | '/profile/$username'
     | '/questions/$slug'
+    | '/villes/$slug'
     | '/activities/'
     | '/deals/'
     | '/destinations/'
@@ -628,6 +638,7 @@ export interface FileRouteTypes {
     | '/post/$id'
     | '/profile/$username'
     | '/questions/$slug'
+    | '/villes/$slug'
     | '/activities'
     | '/deals'
     | '/destinations'
@@ -686,6 +697,7 @@ export interface FileRouteTypes {
     | '/post/$id'
     | '/profile/$username'
     | '/questions/$slug'
+    | '/villes/$slug'
     | '/activities/'
     | '/deals/'
     | '/destinations/'
@@ -728,6 +740,7 @@ export interface RootRouteChildren {
   PostIdRoute: typeof PostIdRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
   QuestionsSlugRoute: typeof QuestionsSlugRoute
+  VillesSlugRoute: typeof VillesSlugRoute
   ActivitiesIndexRoute: typeof ActivitiesIndexRoute
   DealsIndexRoute: typeof DealsIndexRoute
   DestinationsIndexRoute: typeof DestinationsIndexRoute
@@ -1050,6 +1063,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuestionsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/villes/$slug': {
+      id: '/villes/$slug'
+      path: '/villes/$slug'
+      fullPath: '/villes/$slug'
+      preLoaderRoute: typeof VillesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/marketplace/new': {
       id: '/_authenticated/marketplace/new'
       path: '/marketplace/new'
@@ -1254,6 +1274,7 @@ const rootRouteChildren: RootRouteChildren = {
   PostIdRoute: PostIdRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,
   QuestionsSlugRoute: QuestionsSlugRoute,
+  VillesSlugRoute: VillesSlugRoute,
   ActivitiesIndexRoute: ActivitiesIndexRoute,
   DealsIndexRoute: DealsIndexRoute,
   DestinationsIndexRoute: DestinationsIndexRoute,

@@ -55,6 +55,7 @@ export const askGlobeLinkFree = createServerFn({ method: "POST" })
         {
           history: data.history ?? [],
           limit: 8,
+          withCitySheet: true,
         },
       );
     } catch {
@@ -66,6 +67,10 @@ export const askGlobeLinkFree = createServerFn({ method: "POST" })
       results: result.results,
       understood: result.understood,
       cityGuide: result.cityGuide,
+      citySheet: result.citySheet,
+      sheetSections: result.sheetSections,
+      intents: result.intents,
+      noPreciseAnswer: result.noPreciseAnswer,
       engine: "globelink-search" as const,
       remaining: null,
       tier: "free" as const,
