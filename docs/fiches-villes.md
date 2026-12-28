@@ -197,7 +197,9 @@ sudo python3 scripts/setup-catalog-selfhost.py --public-url https://raspberrypi.
 1. sauvegarde les fonctions et le schéma public complet ;
 2. copie les fonctions (sans les tests) ;
 3. applique dans **une seule transaction** les migrations du catalogue, celles
-   de « zéro coût », puis `20261229120000_city_sheets.sql` (idempotente) ;
+   de « zéro coût », puis `20261229120000_city_sheets.sql` et
+   `20261230120000_free_search_plan_quota.sql` (limite du programme gratuit
+   « X en N jours » : 3 par jour et par utilisateur). Les deux sont idempotentes ;
 4. planifie la tâche de 05:55 et active les fiches ;
 5. redémarre le conteneur des fonctions ;
 6. lance un premier passage (non bloquant) et affiche le nombre de fiches
@@ -225,7 +227,14 @@ Arrêt simple, sans rien supprimer : décochez « Passage nocturne activé » da
 l'administration (la tâche ne fait alors plus rien), ou masquez une fiche
 précise.
 
-Annulation complète de la migration :
+Annulation complète. D'abord la limite du programme gratuit (le compteur
+revient à sa définition précédente ; les lignes déjà comptées restent) :
+
+```bash
+sudo docker exec -i -u postgres NOM_CONTENEUR_DB psql -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/rollback/20261230120000_free_search_plan_quota.down.sql
+```
+
+Puis les fiches villes :
 
 ```bash
 sudo docker exec -i -u postgres NOM_CONTENEUR_DB psql -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/rollback/20261229120000_city_sheets.down.sql
