@@ -19,6 +19,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/AppHeader";
+import { CitySheetLink } from "@/components/city-sheets/CitySheetLink";
 import { AIContextActions } from "@/components/AIContextActions";
 import { TripDeparturePreparation } from "@/components/trips/TripDeparturePreparation";
 import { TripJourneyRail } from "@/components/TripJourneyRail";
@@ -255,6 +256,14 @@ function TripDetail() {
               <p className="mt-1 flex items-center gap-1 text-sm opacity-90">
                 <MapPin className="h-4 w-4" /> {[trip.city, trip.country].filter(Boolean).join(", ")}
               </p>
+              {trip.city && (
+                <div className="mt-2">
+                  <CitySheetLink
+                    city={trip.city}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-white/40 bg-black/25 px-3 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/15"
+                  />
+                </div>
+              )}
               <p className="mt-1 flex items-center gap-1 text-sm opacity-90">
                 <Users className="h-4 w-4" /> {trip.travelers ?? 1} voyageur{(trip.travelers ?? 1) > 1 ? "s" : ""}
               </p>

@@ -1,6 +1,7 @@
 // @lovable.dev/vite-tanstack-config already includes the core TanStack,
 // React, Tailwind, Nitro and path-alias plugins.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { configDefaults } from "vitest/config";
 
 // Keep this configuration declarative. Source transformations are executed
 // explicitly by scripts/apply-build-patches.mjs and apply-late-source-patches.mjs.
@@ -19,6 +20,10 @@ export default defineConfig({
     preview: {
       host: "0.0.0.0",
       port: 4173,
+    },
+    test: {
+      // e2e/ contains Playwright specs, run by `npx playwright test` only.
+      exclude: [...configDefaults.exclude, "e2e/**"],
     },
   },
 });

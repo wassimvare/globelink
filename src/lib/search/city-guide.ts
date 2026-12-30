@@ -52,6 +52,11 @@ export function parseCityGuide(raw: unknown, preferredLang: "fr" | "en" = "fr"):
   if (!city) return null;
   const facts = input.facts && typeof input.facts === "object" ? input.facts : null;
   const all: CityGuideSection[] = (Array.isArray(input.guides) ? input.guides : [])
+    // Seulement « Aller » et « Circuler » : les autres rubriques servent aux fiches villes.
+    .filter(
+      (guide: Record<string, unknown>) =>
+        guide?.section === "get_in" || guide?.section === "get_around",
+    )
     .map((guide: Record<string, unknown>) => ({
       lang: guide.lang === "en" ? ("en" as const) : ("fr" as const),
       section: guide.section === "get_around" ? ("get_around" as const) : ("get_in" as const),

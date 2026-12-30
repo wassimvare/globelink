@@ -20,8 +20,10 @@ describe("Android mobile layout regressions", () => {
   });
 
   it("keeps the profile menu visible inside the compact mobile header", () => {
+    // Other attributes (such as data-tour for the guided tour) may sit between
+    // the label and the classes of the same button.
     expect(appHeader).toMatch(
-      /aria-label="Ouvrir le menu du profil"\s*className="grid h-10 w-10/,
+      /aria-label="Ouvrir le menu du profil"(?:\s+[\w-]+="[^"]*")*\s+className="grid h-10 w-10/,
     );
     expect(appHeader).toContain('className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5"');
   });

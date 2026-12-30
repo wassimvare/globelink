@@ -128,9 +128,9 @@ function searchAnswerMarkdown(result: GlobeLinkSearchAnswer) {
       : "";
     return `- **${hit.item.title.replace(/[[\]*_`]/g, "")}**${facts.length ? ` · ${facts.join(" · ")}` : ""}\n  Source : ${attributionLine(hit.attribution)}${link}`;
   });
-  return [result.answer, cards.join("\n"), cityGuideMarkdown(result.cityGuide)]
-    .filter(Boolean)
-    .join("\n\n");
+  // La Fiche GlobeLink contient déjà « Aller » et « Circuler » : pas de doublon.
+  const guide = result.citySheet ? "" : cityGuideMarkdown(result.cityGuide);
+  return [result.answer, cards.join("\n"), guide].filter(Boolean).join("\n\n");
 }
 
 export const Route = createFileRoute("/api/chat")({
@@ -205,6 +205,7 @@ export const Route = createFileRoute("/api/chat")({
           result = await answerGlobeLinkSearch(auth.supabase as unknown as SearchRpcClient, query, {
             history: turns.slice(0, -1).slice(-6),
             limit: 6,
+            withCitySheet: true,
           });
         } catch {
           return plainResponse("Recherche temporairement indisponible", 503);

@@ -191,6 +191,50 @@ const EXTRA_CITIES: Array<{ city: string; country: string; lat: number; lng: num
   { city: "Kyoto", country: "Japon", lat: 35.0116, lng: 135.7681 },
 ];
 
+function editDistance(a: string, b: string) {
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let previous = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const current = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = current;
+    }
+  }
+  return row[b.length];
+}
+
+/**
+ * Ville connue la plus proche d'un mot mal orthographié (« lisbone » →
+ * Lisbonne). Prudent : mots d'au moins 6 lettres, une faute (deux à partir
+ * de 8 lettres), et un seul candidat possible.
+ */
+export function suggestCity(word: string) {
+  const token = normalizeQueryText(word);
+  if (token.length < 6 || /\s|\d/.test(token)) return null;
+  const limit = token.length >= 8 ? 2 : 1;
+  let best: { city: string; country: string; lat: number; lng: number; distance: number } | null =
+    null;
+  let tie = false;
+  for (const hub of [...WORLD_MAP_HUBS, ...EXTRA_CITIES]) {
+    for (const name of [hub.city, ...(CITY_ALIASES[hub.city] ?? [])]) {
+      const candidate = normalizeQueryText(name);
+      if (Math.abs(candidate.length - token.length) > limit) continue;
+      const distance = editDistance(token, candidate);
+      // Nom exact : déjà reconnu par l'analyse normale, rien à corriger.
+      if (distance === 0) return null;
+      if (distance > limit) continue;
+      if (best && distance === best.distance && best.city !== hub.city) tie = true;
+      if (!best || distance < best.distance) {
+        best = { city: hub.city, country: hub.country, lat: hub.lat, lng: hub.lng, distance };
+        tie = false;
+      }
+    }
+  }
+  return best && !tie ? best : null;
+}
+
 function cityPattern(name: string) {
   const escaped = normalizeQueryText(name)
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
