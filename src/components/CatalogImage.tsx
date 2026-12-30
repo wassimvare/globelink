@@ -32,7 +32,7 @@ type CatalogImageProps = {
   showIllustrationBadge?: boolean;
   fallbackIndex?: number;
   lookup?: CatalogImageLookup | null;
-  /** Crédit auteur + licence de la photo Wikimedia. Activé par défaut (CC BY-SA). */
+  /** Crédit auteur + licence de la photo (Wikimedia Commons ou DATAtourisme). Activé par défaut. */
   showAttribution?: boolean;
 };
 
@@ -82,8 +82,13 @@ function cachedCatalogAttributions(item: Pick<LiveCatalogItem, "tags">) {
   const license = tagString(tags, "catalog_image_license");
   if (!sourceUrl && !licenseUrl && !attribution && !license) return [];
   const rows: Array<{ label: string; url?: string | null }> = [];
+  // Crédit visible : source de la photo + auteur, puis licence (avec leurs liens).
+  const source =
+    tagString(tags, "catalog_image_source") === "datatourisme"
+      ? "DATAtourisme"
+      : "Wikimedia Commons";
   rows.push({
-    label: attribution ? `Wikimedia · ${attribution}` : "Wikimedia Commons",
+    label: attribution ? `${source} · ${attribution}` : source,
     url: sourceUrl,
   });
   if (license) rows.push({ label: license, url: licenseUrl });

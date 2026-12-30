@@ -108,6 +108,10 @@ const PUBLIC_TAG_KEYS = [
   "catalog_image_license",
   "catalog_image_license_url",
   "catalog_image_attribution",
+  "datatourisme_uri",
+  "datatourisme_publisher",
+  "datatourisme_event_start",
+  "datatourisme_event_end",
 ] as const;
 
 const ADULT_ONLY = /\b(bar|pub|nightclub|boite de nuit|casino|stripclub|biergarten)\b/;

@@ -10,9 +10,21 @@ import { answerGlobeLinkSearch } from "@/lib/search/globelink-search.server";
 import { parseTravelQuery } from "@/lib/search/query-parser";
 import { parsePlannerPreferences, toPlannerPlace } from "./planner-input";
 import { renderTripPlan } from "./plan-markdown";
-import { planTrip, type PlannerPlace, type PlannerRequest, type TripPlan } from "./trip-planner";
+import {
+  planTrip,
+  type PlannerPhoto,
+  type PlannerPlace,
+  type PlannerRequest,
+  type TripPlan,
+} from "./trip-planner";
 
-export type PlannerSource = { title: string; url: string; snippet: string };
+export type PlannerSource = {
+  title: string;
+  url: string;
+  snippet: string;
+  /** Photo libre de la fiche, avec son crédit (affichée dans l'aperçu GlobeLink+). */
+  photo?: PlannerPhoto | null;
+};
 
 export type PlannerTripContext = {
   city: string | null;
@@ -117,6 +129,7 @@ function placeSources(places: PlannerPlace[]): PlannerSource[] {
       title: place.title,
       url: place.sourceUrl as string,
       snippet: `${place.sourceLabel} · ${place.license}`,
+      photo: place.photo ?? null,
     }));
 }
 

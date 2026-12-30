@@ -342,3 +342,48 @@ describe("résumé de fin de voyage et journée intelligente", () => {
     expect(markdown).toMatch(/Averses/);
   });
 });
+
+describe("photos libres dans le planificateur", () => {
+  it("joint la photo stockée et son crédit, et rien pour une photo non stockée", async () => {
+    const { toPlannerPlace } = await import("./planner-input");
+    const { rowToHit } = await import("@/lib/search/catalog-search");
+    const cached = rowToHit(
+      row({
+        tags: {
+          tourism: "museum",
+          catalog_image_status: "cached",
+          catalog_image_storage_path: "openstreetmap/node/9/photo.jpg",
+          catalog_image_source: "wikimedia-commons",
+          catalog_image_source_url: "https://commons.wikimedia.org/wiki/File:Musee.jpg",
+          catalog_image_license: "CC BY-SA 4.0",
+          catalog_image_attribution: "Jane Doe",
+        },
+      }),
+      NOW,
+    );
+    const place = toPlannerPlace(cached);
+    expect(place?.photo).toMatchObject({
+      source: "Wikimedia Commons",
+      author: "Jane Doe",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Musee.jpg",
+    });
+    expect(place?.photo?.url).toContain("/catalog-media/openstreetmap/node/9/photo.jpg");
+
+    const unlicensed = rowToHit(
+      row({
+        tags: {
+          tourism: "museum",
+          catalog_image_status: "cached",
+          catalog_image_storage_path: "openstreetmap/node/10/photo.jpg",
+          catalog_image_source: "wikimedia-commons",
+          catalog_image_source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",
+          catalog_image_license: "CC BY-NC 4.0",
+        },
+      }),
+      NOW,
+    );
+    expect(toPlannerPlace(unlicensed)?.photo).toBeNull();
+    expect(toPlannerPlace(rowToHit(row({}), NOW))?.photo).toBeNull();
+  });
+});

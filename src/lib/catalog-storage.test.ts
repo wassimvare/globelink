@@ -33,3 +33,53 @@ describe("migrated catalog photos", () => {
     expect(cachedCatalogImage(item, "https://secret:password@pi.example.com")).toBeNull();
   });
 });
+
+describe("photos libres d'autres sources", () => {
+  it("accepte une photo DATAtourisme sous Licence Ouverte, avec page source DATAtourisme", () => {
+    const tags = {
+      catalog_image_storage_path: "datatourisme/11111111-aaaa/photo.jpg",
+      catalog_image_status: "cached",
+      catalog_image_source: "datatourisme",
+      catalog_image_license: "Licence Ouverte 2.0",
+      catalog_image_source_url: "https://data.datatourisme.fr/13/11111111-aaaa",
+    };
+    expect(cachedCatalogImage({ tags }, "https://pi.example.com")).toBe(
+      "https://pi.example.com/storage/v1/object/public/catalog-media/datatourisme/11111111-aaaa/photo.jpg",
+    );
+    // Source DATAtourisme mais page source sur un autre domaine : refusé.
+    expect(
+      cachedCatalogImage(
+        {
+          tags: {
+            ...tags,
+            catalog_image_source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",
+          },
+        },
+        "https://pi.example.com",
+      ),
+    ).toBeNull();
+  });
+
+  it("accepte les fiches Wikivoyage et le domaine public, refuse une source inconnue", () => {
+    const wikivoyage = {
+      ...item.tags,
+      catalog_image_storage_path: "wikivoyage/fr-lyon-musee/photo.jpg",
+      catalog_image_license: "Public domain",
+    };
+    expect(cachedCatalogImage({ tags: wikivoyage }, "https://pi.example.com")).toContain(
+      "/catalog-media/wikivoyage/fr-lyon-musee/photo.jpg",
+    );
+    expect(
+      cachedCatalogImage(
+        { tags: { ...item.tags, catalog_image_source: "web" } },
+        "https://pi.example.com",
+      ),
+    ).toBeNull();
+    expect(
+      cachedCatalogImage(
+        { tags: { ...item.tags, catalog_image_storage_path: "autre/x/photo.jpg" } },
+        "https://pi.example.com",
+      ),
+    ).toBeNull();
+  });
+});

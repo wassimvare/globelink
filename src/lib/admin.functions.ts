@@ -1014,12 +1014,17 @@ export const adminListOpenSources = createServerFn({ method: "GET" })
     if (settings.error)
       return {
         schemaReady: false,
+        datatourismeKeyConfigured: false,
         settings: [] as Array<never>,
         feeds: [] as Array<never>,
       };
     const settingRows = (settings.data ?? []) as Array<Record<string, any>>;
+    // Seulement « oui / non » : la clé ne quitte jamais le coffre.
+    const keyCheck = await db.rpc("datatourisme_api_key_configured");
+    const datatourismeKeyConfigured = !keyCheck.error && keyCheck.data === true;
     return {
       schemaReady: true,
+      datatourismeKeyConfigured,
       settings: settingRows.map((row) => ({
         source: row.source as OpenSourceName,
         enabled: Boolean(row.enabled),
@@ -1029,6 +1034,7 @@ export const adminListOpenSources = createServerFn({ method: "GET" })
           ? (row.config.languages as unknown[]).map(String)
           : null,
         terms_accepted_at: (row.terms_accepted_at as string | null) ?? null,
+        store_photos: row.config?.store_photos === true,
         last_run_at: (row.last_run_at as string | null) ?? null,
         last_status: (row.last_status as string | null) ?? null,
         last_error: (row.last_error as string | null) ?? null,
@@ -1066,6 +1072,7 @@ export const adminUpdateOpenSource = createServerFn({ method: "POST" })
     if (data.source === "met_norway" || data.source === "wikivoyage" || data.source === "wikidata")
       config.contact = data.contact ?? "";
     if (data.languages) config.languages = data.languages;
+    if (data.source === "datatourisme") config.store_photos = data.storePhotos === true;
     const payload: Record<string, unknown> = {
       enabled: data.enabled,
       per_run_quota: data.perRunQuota,
@@ -1091,6 +1098,7 @@ export const adminUpdateOpenSource = createServerFn({ method: "POST" })
       enabled: payload.enabled,
       per_run_quota: data.perRunQuota,
       terms_accepted: data.source === "met_norway" ? data.acceptTerms : undefined,
+      store_photos: data.source === "datatourisme" ? data.storePhotos : undefined,
     });
     return { ok: true };
   });

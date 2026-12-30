@@ -31,6 +31,17 @@ export type PlannerPlace = {
   sourceLabel: string;
   sourceUrl: string | null;
   license: string;
+  /** Photo libre stockée (Wikimedia Commons ou DATAtourisme), avec son crédit. */
+  photo?: PlannerPhoto | null;
+};
+
+export type PlannerPhoto = {
+  url: string;
+  source: string;
+  author: string | null;
+  license: string;
+  licenseUrl: string | null;
+  sourceUrl: string;
 };
 
 export type CostBands = {

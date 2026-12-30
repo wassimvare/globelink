@@ -12,6 +12,8 @@ import {
   type LiveCatalogItem,
 } from "@/lib/live-catalog";
 import { CatalogImage } from "@/components/CatalogImage";
+import { CatalogSourceNote, eventDatesLabel } from "@/components/CatalogSourceNote";
+import { catalogItemAttribution } from "@/lib/search/source-attribution";
 import { AddToTripButton } from "@/components/AddToTripButton";
 import { AIContextActions } from "@/components/AIContextActions";
 // AI_CONTEXT_LAYER_V1_ACTIVITY
@@ -181,6 +183,21 @@ function ActivityPage() {
                     tags: place.tags ?? null,
                   })}
                   . Vérifie les informations avant de te déplacer.
+                  {place.provider && (
+                    <CatalogSourceNote
+                      attribution={catalogItemAttribution({
+                        provider: place.provider,
+                        source_url: place.source_url ?? null,
+                        tags: place.tags ?? null,
+                      })}
+                      className="mt-2 text-xs leading-relaxed text-muted-foreground"
+                    />
+                  )}
+                  {eventDatesLabel(place.tags) && (
+                    <p className="mt-2 text-xs font-medium text-foreground">
+                      Dates annoncées (à vérifier) : {eventDatesLabel(place.tags)}
+                    </p>
+                  )}
                   <Button asChild variant="outline" className="mt-3 w-full rounded-full sm:w-auto">
                     <a href={reservationUrl(place)} target="_blank" rel="noopener noreferrer">
                       {reservationLabel(place)} <ExternalLink className="ml-2 h-4 w-4" />
