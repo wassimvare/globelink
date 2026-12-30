@@ -3,8 +3,9 @@
 #
 #   inspecter (par défaut) : récupère la branche, sauvegarde la base, puis
 #                            vérifie l'installation SANS RIEN MODIFIER.
-#   installer              : même chose, puis installe (--zero-cost, et --photos
-#                            si la version récupérée le propose).
+#   installer              : même chose, puis installe (--zero-cost, et --photos,
+#                            --city-sheets si la version récupérée les propose ;
+#                            propose d'enregistrer la clé DATAtourisme).
 #
 # Usage, sur le Raspberry :
 #   curl -fsSL https://raw.githubusercontent.com/wassimvare/globelink/main/scripts/raspberry-zero-cout.sh -o /tmp/gl.sh && bash /tmp/gl.sh
@@ -94,6 +95,18 @@ OPTIONS=(--zero-cost)
 # Photos d'activités : seulement si la version récupérée sait les installer.
 if grep -q -- '"--photos"' scripts/setup-catalog-selfhost.py; then
   OPTIONS+=(--photos)
+fi
+# Fiches villes : seulement si la version récupérée sait les installer.
+if grep -q -- '"--city-sheets"' scripts/setup-catalog-selfhost.py; then
+  OPTIONS+=(--city-sheets)
+fi
+# Clé DATAtourisme : demandée seulement si on le souhaite ; saisie masquée par le
+# script Python, jamais affichée ni écrite dans le rapport.
+if grep -q -- '"--datatourisme-key"' scripts/setup-catalog-selfhost.py && [ -t 0 ]; then
+  read -r -p "Enregistrer (ou remplacer) la clé API DATAtourisme maintenant ? [o/N] " REPONSE_DT </dev/tty || REPONSE_DT=""
+  case "$REPONSE_DT" in
+    o|O|oui|OUI|y|Y) OPTIONS+=(--datatourisme-key) ;;
+  esac
 fi
 echo "Options : ${OPTIONS[*]}"
 sudo python3 scripts/setup-catalog-selfhost.py --public-url "$URL_PUBLIQUE" --db-container "$BASE" "${OPTIONS[@]}" \
