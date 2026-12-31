@@ -9,6 +9,7 @@ import {
   DATATOURISME_PROVIDER,
   fetchDatatourisme,
   isImportable,
+  indexOsm,
   mergeWithOsm,
   parsePoi,
   toCatalogRow,
@@ -526,6 +527,7 @@ export async function runOpenSources(
           const osm = (osmRows ?? []) as Array<
             ExistingItem & { description: string | null; opening_hours: string | null }
           >;
+          const osmIndex = indexOsm(osm);
           const rows: CatalogRow[] = [];
           let merged = 0;
           for (const endpoint of DATATOURISME_ENDPOINTS) {
@@ -540,7 +542,7 @@ export async function runOpenSources(
               if (!poi || !isImportable(poi, endpoint, now)) continue;
               const row = toCatalogRow(poi, endpoint, area, now);
               if (blocked.has(`${DATATOURISME_PROVIDER}:${row.external_id}`)) continue;
-              const merge = mergeWithOsm(row, osm);
+              const merge = mergeWithOsm(row, osmIndex);
               if (merge?.target.id) {
                 if (blocked.has(`openstreetmap:${merge.target.external_id}`)) continue;
                 const patch: Record<string, unknown> = { tags: merge.tags };

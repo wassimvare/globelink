@@ -712,6 +712,18 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
         { headers: JSON_HEADERS },
       );
   }
+  // Un passage coupé par Edge Runtime (limite de calcul ou de temps) reste
+  // « running » pour toujours : on le clôt en échec après 20 minutes.
+  await db
+    .from("catalog_sync_runs")
+    .update({
+      finished_at: new Date().toISOString(),
+      status: "failed",
+      errors: [{ provider: "system", message: "Passage interrompu (limite de calcul ou de temps du serveur)" }],
+    })
+    .eq("run_kind", "open-sources")
+    .eq("status", "running")
+    .lt("started_at", new Date(Date.now() - 20 * 60_000).toISOString());
   const { data: running } = await db
     .from("catalog_sync_runs")
     .select("id")

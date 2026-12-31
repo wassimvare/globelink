@@ -3,6 +3,7 @@ import {
   catalogUrl,
   fetchDatatourisme,
   isImportable,
+  indexOsm,
   mergeWithOsm,
   openRights,
   parsePoi,
@@ -159,5 +160,71 @@ describe("requêtes", () => {
     expect(catalogUrl("entertainmentAndEvent", LYON, NOW)).toContain(
       "takesPlaceAt.endDate%5Bgte%5D%3D2026-12-27",
     );
+  });
+
+  it("index géographique : mêmes fusions qu'une comparaison complète, sans tout parcourir", () => {
+    const base = {
+      provider: "openstreetmap",
+      kind: "activity",
+      tags: {},
+      description: null,
+      opening_hours: null,
+    };
+    const osm = [
+      {
+        ...base,
+        id: "proche",
+        external_id: "node/1",
+        title: "Musée des Beaux-Arts",
+        latitude: 45.76712,
+        longitude: 4.83378,
+      },
+      // Même nom à 2 km : ne doit pas être fusionné.
+      {
+        ...base,
+        id: "loin",
+        external_id: "node/2",
+        title: "Musée des Beaux-Arts",
+        latitude: 45.785,
+        longitude: 4.84,
+      },
+      // Juste de l'autre côté d'une limite de case (~120 m) : doit être trouvé.
+      {
+        ...base,
+        id: "case-voisine",
+        external_id: "node/3",
+        title: "Halle Tony Garnier",
+        latitude: 45.73201,
+        longitude: 4.82,
+      },
+      // Identifiant Wikidata commun, même loin : fusion prioritaire.
+      {
+        ...base,
+        id: "wikidata",
+        external_id: "node/4",
+        title: "Autre nom",
+        latitude: 45.9,
+        longitude: 4.9,
+        tags: { wikidata: "Q42" },
+      },
+    ] as Array<ExistingItem & { description: string | null; opening_hours: string | null }>;
+    const index = indexOsm(osm);
+    const row = toCatalogRow(
+      parsePoi(PLACES.objects[2] as any, NOW)!,
+      "placeOfInterest",
+      LYON,
+      NOW,
+    );
+    expect(mergeWithOsm(row, index)?.target.id).toBe("proche");
+    const voisin = { ...row, title: "Halle Tony Garnier", latitude: 45.7311, longitude: 4.8201 };
+    expect(mergeWithOsm(voisin, index)?.target.id).toBe("case-voisine");
+    const parWikidata = {
+      ...row,
+      title: "Tout autre titre",
+      tags: { ...row.tags, wikidata: "Q42" },
+    };
+    expect(mergeWithOsm(parWikidata, index)?.target.id).toBe("wikidata");
+    const isole = { ...row, title: "Musée des Beaux-Arts", latitude: 45.6, longitude: 4.7 };
+    expect(mergeWithOsm(isole, index)).toBeNull();
   });
 });

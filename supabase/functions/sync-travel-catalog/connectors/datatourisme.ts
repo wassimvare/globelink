@@ -410,12 +410,73 @@ export type MergeUpdate = {
  * nouvelle fiche, le lieu OSM est enrichi (lien DATAtourisme, description et
  * horaires s'ils manquent, photo libre s'il n'en a pas).
  */
-export function mergeWithOsm(
-  row: CatalogRow,
-  osm: Array<ExistingItem & { description?: string | null; opening_hours?: string | null }>,
-): MergeUpdate | null {
+type OsmItem = ExistingItem & { description?: string | null; opening_hours?: string | null };
+
+/**
+ * Index des lieux OpenStreetMap d'une zone, construit une fois par zone.
+ * Sans lui, chaque fiche DATAtourisme était comparée par le nom aux ~4 000
+ * lieux de la zone : des millions de calculs, et la fonction était coupée sur
+ * le Raspberry (« CPU time hard limit reached », 31/12/2026). Avec lui, seuls
+ * les lieux des cases voisines (≈ 200 m) sont comparés.
+ */
+export type OsmIndex = {
+  all: OsmItem[];
+  cells: Map<string, OsmItem[]>;
+  byWikidata: Map<string, OsmItem>;
+};
+
+const CELL_DEG = 0.002; // ≈ 220 m en latitude
+const MATCH_RADIUS_KM = 0.15; // rayon de findDuplicate (0,15 km), ≥ 0,08 km de containedName
+
+function cellKey(lat: number, lng: number) {
+  return `${Math.floor(lat / CELL_DEG)}:${Math.floor(lng / CELL_DEG)}`;
+}
+
+export function indexOsm(osm: OsmItem[]): OsmIndex {
+  const cells = new Map<string, OsmItem[]>();
+  const byWikidata = new Map<string, OsmItem>();
+  for (const item of osm) {
+    const wikidata = String(item.tags?.wikidata ?? "");
+    if (wikidata && !byWikidata.has(wikidata)) byWikidata.set(wikidata, item);
+    if (!validCoordinates(item.latitude, item.longitude)) continue;
+    const key = cellKey(item.latitude as number, item.longitude as number);
+    const bucket = cells.get(key);
+    if (bucket) bucket.push(item);
+    else cells.set(key, [item]);
+  }
+  return { all: osm, cells, byWikidata };
+}
+
+function nearbyOsm(index: OsmIndex, lat: number, lng: number): OsmItem[] {
+  const latSteps = Math.ceil(MATCH_RADIUS_KM / (111.32 * CELL_DEG));
+  const cosLat = Math.max(Math.cos((lat * Math.PI) / 180), 0.05);
+  const lngSteps = Math.ceil(MATCH_RADIUS_KM / (111.32 * cosLat * CELL_DEG));
+  const row = Math.floor(lat / CELL_DEG);
+  const col = Math.floor(lng / CELL_DEG);
+  const found: OsmItem[] = [];
+  for (let dy = -latSteps; dy <= latSteps; dy += 1)
+    for (let dx = -lngSteps; dx <= lngSteps; dx += 1) {
+      const bucket = index.cells.get(`${row + dy}:${col + dx}`);
+      if (bucket) found.push(...bucket);
+    }
+  return found;
+}
+
+export function mergeWithOsm(row: CatalogRow, osm: OsmItem[] | OsmIndex): MergeUpdate | null {
   if (row.tags.event === "yes") return null; // un événement n'est pas un lieu
-  const target = findDuplicate(row, osm) ?? containedName(row, osm);
+  const index = Array.isArray(osm) ? indexOsm(osm) : osm;
+  const wikidata = String(row.tags?.wikidata ?? "");
+  let target: ExistingItem | null = wikidata ? (index.byWikidata.get(wikidata) ?? null) : null;
+  if (!target) {
+    if (validCoordinates(row.latitude, row.longitude)) {
+      const nearby = nearbyOsm(index, row.latitude as number, row.longitude as number);
+      target = findDuplicate(row, nearby) ?? containedName(row, nearby);
+    } else {
+      // Fiche sans coordonnées (rare) : seule une similarité de nom très forte
+      // permet la fusion, comme avant.
+      target = findDuplicate(row, index.all);
+    }
+  }
   if (!target) return null;
   const current = (target.tags ?? {}) as Json;
   const hasPhoto = Boolean(current.catalog_image_storage_path);
