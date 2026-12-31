@@ -68,7 +68,10 @@ il ne protégeait que les photos déjà stockées, et seulement pour OpenStreetM
 ### 2. Connecteur DATAtourisme (France)
 
 Module `supabase/functions/sync-travel-catalog/connectors/datatourisme.ts`,
-appelé par le passage « sources ouvertes » de 05:25. **Désactivé par défaut.**
+appelé par son propre passage « datatourisme », à 05:40 et 17:40 (heure du
+planificateur), avec un budget de 35 s : il s'arrête proprement et reprend au
+passage suivant (Edge Runtime auto-hébergé coupe une fonction après environ une
+minute). **Désactivé par défaut.**
 
 - **Source** : l'API DATAtourisme v1 (`https://api.datatourisme.fr/v1`), avec
   la clé dans l'en-tête `X-API-Key`. L'ancienne plateforme de flux « diffuseur »
@@ -162,7 +165,8 @@ Les seuls hôtes appelés par la recherche de photos sont `www.wikidata.org` et
 |---|---|---|---|
 | Photos (existante) | 04:45 | 60 fiches | 45 s de travail |
 | Photos, passages supplémentaires (nouveau) | 06:45, 13:45, 20:45 | 40 fiches chacun | 45 s de travail |
-| Sources ouvertes, dont DATAtourisme | 05:25 | 2 zones DATAtourisme | inchangée |
+| Sources ouvertes (Wikidata, Wikivoyage, RSS) | 05:25 | inchangé | inchangée |
+| DATAtourisme (passage séparé) | 05:40 et 17:40 | 2 zones, 35 s au plus | 12 s par requête |
 
 Soit **180 fiches examinées par jour au plus** (contre 60). En pratique, une
 fiche coûte entre 2 et 8 appels Wikimedia, et la limite de 45 s (le processus

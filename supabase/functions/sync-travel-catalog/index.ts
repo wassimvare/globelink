@@ -687,7 +687,17 @@ async function upsertRows(rows: CatalogRow[], blocked: Set<string>) {
 
 // Passage « sources ouvertes » (cron 05:25, ou bouton admin) : Wikidata,
 // Wikivoyage, flux RSS. Journal dans catalog_sync_runs (run_kind = open-sources).
-async function handleOpenSources(body: Record<string, unknown>, authMode: AuthorizationMode) {
+// DATAtourisme a son propre passage : ses réponses sont lentes, et Edge Runtime
+// auto-hébergé coupe une fonction après environ une minute. Budget de 35 s, puis
+// reprise au passage suivant (deux passages par jour).
+const DATATOURISME_BUDGET_MS = 35_000;
+
+async function handleOpenSources(
+  body: Record<string, unknown>,
+  authMode: AuthorizationMode,
+  kind: "open-sources" | "datatourisme" = "open-sources",
+) {
+  const startedAt = Date.now();
   const { settings, schemaReady } = await loadSourceSettings(db);
   if (!schemaReady)
     return new Response(
@@ -701,14 +711,22 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
     const { data: recent } = await db
       .from("catalog_sync_runs")
       .select("id,finished_at")
-      .eq("run_kind", "open-sources")
+      .eq("run_kind", kind)
       .eq("status", "success")
-      .gte("finished_at", new Date(Date.now() - 20 * 60 * 60_000).toISOString())
+      .gte(
+        "finished_at",
+        new Date(Date.now() - (kind === "datatourisme" ? 10 : 20) * 60 * 60_000).toISOString(),
+      )
       .limit(1)
       .maybeSingle();
     if (recent)
       return new Response(
-        JSON.stringify({ ok: true, skipped: true, reason: "already-fresh", lastRun: recent.finished_at }),
+        JSON.stringify({
+          ok: true,
+          skipped: true,
+          reason: "already-fresh",
+          lastRun: recent.finished_at,
+        }),
         { headers: JSON_HEADERS },
       );
   }
@@ -719,15 +737,20 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
     .update({
       finished_at: new Date().toISOString(),
       status: "failed",
-      errors: [{ provider: "system", message: "Passage interrompu (limite de calcul ou de temps du serveur)" }],
+      errors: [
+        {
+          provider: "system",
+          message: "Passage interrompu (limite de calcul ou de temps du serveur)",
+        },
+      ],
     })
-    .eq("run_kind", "open-sources")
+    .eq("run_kind", kind)
     .eq("status", "running")
     .lt("started_at", new Date(Date.now() - 20 * 60_000).toISOString());
   const { data: running } = await db
     .from("catalog_sync_runs")
     .select("id")
-    .eq("run_kind", "open-sources")
+    .eq("run_kind", kind)
     .eq("status", "running")
     .gte("started_at", new Date(Date.now() - 20 * 60_000).toISOString())
     .limit(1)
@@ -738,7 +761,7 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
     });
   const { data: run, error: runError } = await db
     .from("catalog_sync_runs")
-    .insert({ status: "running", trigger_source: triggerSource, run_kind: "open-sources" })
+    .insert({ status: "running", trigger_source: triggerSource, run_kind: kind })
     .select("id")
     .single();
   if (runError || !run)
@@ -747,8 +770,13 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
       headers: JSON_HEADERS,
     });
   try {
-    const result = await runOpenSources(db, { settings });
-    const produced = result.imported + result.facts + result.guides + result.enriched + result.merged;
+    const result = await runOpenSources(db, {
+      settings,
+      only: kind,
+      deadline: kind === "datatourisme" ? startedAt + DATATOURISME_BUDGET_MS : undefined,
+    });
+    const produced =
+      result.imported + result.facts + result.guides + result.enriched + result.merged;
     const status = result.errors.length === 0 ? "success" : produced > 0 ? "partial" : "failed";
     await saveSourceStatuses(db, result);
     await db
@@ -761,7 +789,7 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
         skipped_count: result.skipped,
         errors: result.errors,
         metadata: {
-          mode: "open-sources",
+          mode: kind,
           perSource: result.perSource,
           facts: result.facts,
           guides: result.guides,
@@ -772,10 +800,13 @@ async function handleOpenSources(body: Record<string, unknown>, authMode: Author
         },
       })
       .eq("id", run.id);
-    return new Response(JSON.stringify({ ok: status !== "failed", runId: run.id, status, ...result }), {
-      status: status === "failed" ? 502 : 200,
-      headers: JSON_HEADERS,
-    });
+    return new Response(
+      JSON.stringify({ ok: status !== "failed", runId: run.id, status, ...result }),
+      {
+        status: status === "failed" ? 502 : 200,
+        headers: JSON_HEADERS,
+      },
+    );
   } catch (error) {
     const message = clean(error, 400) || "Erreur de synchronisation";
     await db
@@ -855,6 +886,7 @@ Deno.serve(async (req) => {
   }
 
   if (body.mode === "open-sources") return await handleOpenSources(body, authMode);
+  if (body.mode === "datatourisme") return await handleOpenSources(body, authMode, "datatourisme");
   // Fiches villes : assemblage nocturne sans appel externe (city-sheets-run.ts).
   if (body.mode === "city-sheets") return await handleCitySheets(db, body, authMode);
   const { settings: sourceSettings, schemaReady } = await loadSourceSettings(db);

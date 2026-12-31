@@ -247,6 +247,11 @@ def main():
         statements += "\n" + (migrations / "20261230120000_free_search_plan_quota.sql").read_text()
         statements += "\nselect public.configure_catalog_city_sheets_cron('55 5 * * *');"
         statements += "\nupdate public.catalog_city_sheet_settings set enabled = true where id;"
+    if args.photos:
+        # DATAtourisme dans son propre passage (budget 35 s, deux fois par jour).
+        # Après les fiches villes, qui redéfinissent la même contrainte run_kind.
+        statements += "\n" + (migrations / "20261231120000_datatourisme_own_run.sql").read_text()
+        statements += "\nselect public.configure_catalog_datatourisme_cron('40 5,17 * * *');"
     sql("begin;\n" + statements + "\ncommit;")
     if args.datatourisme_key:
         # Saisie masquée ; la clé passe par l'entrée standard de psql, jamais en argument.
@@ -285,7 +290,7 @@ def main():
         except RuntimeError as error:
             # Non bloquant : migrations et cron sont en place, le passage de 05:25 réessaiera.
             print("Avertissement sources ouvertes : " + str(error) + " (voir catalog_sync_runs)", flush=True)
-    print(sql("select jobname || ' : ' || schedule || ' ; actif=' || active from cron.job where jobname in ('globelink-daily-catalog','globelink-daily-catalog-media','globelink-catalog-media-extra','globelink-daily-open-sources') order by jobname;"))
+    print(sql("select jobname || ' : ' || schedule || ' ; actif=' || active from cron.job where jobname in ('globelink-daily-catalog','globelink-daily-catalog-media','globelink-catalog-media-extra','globelink-daily-open-sources','globelink-daily-city-sheets','globelink-datatourisme') order by jobname;"))
     print(sql("select 'Lieux OSM : ' || count(*) || ' ; photos stockées : ' || count(*) filter (where tags->>'catalog_image_status'='cached') from public.external_catalog_items where provider='openstreetmap';"))
     sample_path = sql("select tags->>'catalog_image_storage_path' from public.external_catalog_items where provider='openstreetmap' and tags->>'catalog_image_status'='cached' and coalesce(tags->>'catalog_image_storage_path','') <> '' limit 1;")
     if sample_path:
