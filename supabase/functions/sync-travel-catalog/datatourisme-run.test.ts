@@ -67,7 +67,13 @@ describe("passage DATAtourisme", () => {
     db.rpcResults.get_datatourisme_api_key = "cle-de-test-123";
     const fetcher = api();
     const { settings } = await loadSourceSettings(db);
-    const result = await runOpenSources(db, { fetcher, now: NOW, pauseMs: 0, settings });
+    const result = await runOpenSources(db, {
+      fetcher,
+      now: NOW,
+      pauseMs: 0,
+      settings,
+      only: "datatourisme",
+    });
 
     // Lisbonne n'est pas en France : aucune requête pour elle.
     expect(fetcher.mock.calls.every(([url]) => String(url).includes("45.76400"))).toBe(true);
@@ -101,10 +107,47 @@ describe("passage DATAtourisme", () => {
     const db = seed();
     const fetcher = api();
     const { settings } = await loadSourceSettings(db);
-    const result = await runOpenSources(db, { fetcher, now: NOW, pauseMs: 0, settings });
+    const result = await runOpenSources(db, {
+      fetcher,
+      now: NOW,
+      pauseMs: 0,
+      settings,
+      only: "datatourisme",
+    });
     expect(fetcher).not.toHaveBeenCalled();
     expect(result.errors[0]).toMatchObject({ provider: "datatourisme" });
     expect(result.errors[0].message).toContain("globelink_datatourisme_api_key");
+  });
+
+  it("passage commun des sources ouvertes : DATAtourisme n'y est plus appelé", async () => {
+    const db = seed();
+    db.rpcResults.get_datatourisme_api_key = "cle-de-test-123";
+    const fetcher = api();
+    const { settings } = await loadSourceSettings(db);
+    const result = await runOpenSources(db, { fetcher, now: NOW, pauseMs: 0, settings });
+    expect(fetcher.mock.calls.some(([url]) => String(url).includes("api.datatourisme.fr"))).toBe(
+      false,
+    );
+    expect(result.perSource.datatourisme).toBeUndefined();
+  });
+
+  it("limite de temps dépassée : aucune requête, zone non marquée (reprise au passage suivant)", async () => {
+    const db = seed();
+    db.rpcResults.get_datatourisme_api_key = "cle-de-test-123";
+    const fetcher = api();
+    const { settings } = await loadSourceSettings(db);
+    await runOpenSources(db, {
+      fetcher,
+      now: NOW,
+      pauseMs: 0,
+      settings,
+      only: "datatourisme",
+      deadline: Date.now() - 1,
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(
+      db.rows("catalog_search_areas").find((area) => area.id === "area-lyon")?.source_state,
+    ).not.toHaveProperty("datatourisme");
   });
 
   it("désactivé par défaut", async () => {

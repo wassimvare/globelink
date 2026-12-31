@@ -244,8 +244,19 @@ export async function runOpenSources(
     now?: Date;
     pauseMs?: number;
     settings: Record<SourceName, SourceSetting>;
+    /**
+     * « open-sources » (par défaut) : Wikidata, Wikivoyage, RSS, sans DATAtourisme.
+     * « datatourisme » : DATAtourisme seul, dans son propre passage, car ses
+     * réponses sont lentes et faisaient dépasser la durée autorisée par Edge
+     * Runtime au passage commun (« wall clock duration reached », 31/12/2026).
+     */
+    only?: "open-sources" | "datatourisme";
+    /** Horodatage (ms) : au-delà, DATAtourisme s'arrête proprement et reprend au passage suivant. */
+    deadline?: number;
   },
 ): Promise<OpenSourcesResult> {
+  const only = options.only ?? "open-sources";
+  const timeLeft = () => !options.deadline || Date.now() < options.deadline;
   const fetcher: Fetcher = options.fetcher ?? ((url, init) => fetch(url, init));
   const now = options.now ?? new Date();
   const pause = () => delay(options.pauseMs ?? 1_200);
@@ -300,7 +311,7 @@ export async function runOpenSources(
 
   // 1. Wikidata : fiche de ville (titres Wikivoyage, monnaie, langues, fuseau…).
   const factsByArea = new Map<string, { fr: string | null; en: string | null }>();
-  if (settings.wikidata.enabled) {
+  if (only === "open-sources" && settings.wikidata.enabled) {
     for (const area of rotateAreas(areas, "wikidata", settings.wikidata.per_run_quota)) {
       try {
         const facts = await fetchCityFacts(fetcher, area, userAgent);
@@ -343,7 +354,7 @@ export async function runOpenSources(
   }
 
   // 2. Wikivoyage : fiches Voir/Faire/Manger/Se loger + guides Aller/Circuler.
-  if (settings.wikivoyage.enabled) {
+  if (only === "open-sources" && settings.wikivoyage.enabled) {
     const languages = (
       Array.isArray(settings.wikivoyage.config.languages)
         ? settings.wikivoyage.config.languages
@@ -425,7 +436,7 @@ export async function runOpenSources(
   }
 
   // 3. Wikidata : enrichissement des monuments qui portent un identifiant Wikidata.
-  if (settings.wikidata.enabled) {
+  if (only === "open-sources" && settings.wikidata.enabled) {
     try {
       const staleBefore = new Date(now.getTime() - 60 * 86_400_000).toISOString();
       const { data: candidates, error } = await db
@@ -469,7 +480,11 @@ export async function runOpenSources(
   }
 
   // 4. Flux RSS (optionnels, désactivés par défaut, fiches « à vérifier »).
-  if (settings.tourism_rss.enabled && settings.tourism_rss.per_run_quota > 0) {
+  if (
+    only === "open-sources" &&
+    settings.tourism_rss.enabled &&
+    settings.tourism_rss.per_run_quota > 0
+  ) {
     const { data: feeds } = await db
       .from("catalog_rss_feeds")
       .select("id,url,title,author,license,license_url,area_id")
@@ -503,7 +518,11 @@ export async function runOpenSources(
   }
 
   // 5. DATAtourisme (France, désactivé par défaut, clé dans le coffre).
-  if (settings.datatourisme.enabled && settings.datatourisme.per_run_quota > 0) {
+  if (
+    only === "datatourisme" &&
+    settings.datatourisme.enabled &&
+    settings.datatourisme.per_run_quota > 0
+  ) {
     const { data: apiKey, error: keyError } = await db.rpc("get_datatourisme_api_key");
     const key = typeof apiKey === "string" ? apiKey.trim() : "";
     if (keyError || !key) {
@@ -515,6 +534,8 @@ export async function runOpenSources(
     } else {
       const french = areas.filter(isFrenchArea);
       for (const area of rotateAreas(french, "datatourisme", settings.datatourisme.per_run_quota)) {
+        if (!timeLeft()) break; // zone suivante au prochain passage
+        let finished = true;
         try {
           const { data: osmRows } = await db
             .from("external_catalog_items")
@@ -528,14 +549,20 @@ export async function runOpenSources(
             ExistingItem & { description: string | null; opening_hours: string | null }
           >;
           const osmIndex = indexOsm(osm);
-          const rows: CatalogRow[] = [];
+          let imported = 0;
           let merged = 0;
           for (const endpoint of DATATOURISME_ENDPOINTS) {
+            if (!timeLeft()) {
+              finished = false;
+              break;
+            }
+            const rows: CatalogRow[] = [];
             const objects = await fetchDatatourisme(fetcher, endpoint, area, {
               apiKey: key,
               userAgent,
               now,
               pause,
+              deadline: options.deadline,
             });
             for (const raw of objects) {
               const poi = parsePoi(raw, now);
@@ -559,13 +586,15 @@ export async function runOpenSources(
               }
               rows.push(row);
             }
-            await pause();
+            // Enregistré après chaque type de fiches : un arrêt n'efface pas le travail fait.
+            const saved = await upsertCatalogRows(db, rows, blocked);
+            imported += saved.imported;
+            result.imported += saved.imported;
+            result.skipped += saved.skipped;
+            if (timeLeft()) await pause();
           }
-          const saved = await upsertCatalogRows(db, rows, blocked);
-          result.imported += saved.imported;
-          result.skipped += saved.skipped;
           result.merged += merged;
-          track("datatourisme", true, saved.imported + merged);
+          track("datatourisme", true, imported + merged);
         } catch (error) {
           // Le message ne contient jamais la clé (envoyée en en-tête uniquement).
           result.errors.push({
@@ -575,12 +604,13 @@ export async function runOpenSources(
           });
           track("datatourisme", false);
         }
-        await markArea(db, area, "datatourisme", now);
+        // Zone interrompue par la limite de temps : pas marquée, elle repasse en tête.
+        if (finished) await markArea(db, area, "datatourisme", now);
       }
     }
   }
 
-  await db.rpc("cleanup_weather_forecast_cache");
+  if (only === "open-sources") await db.rpc("cleanup_weather_forecast_cache");
   return result;
 }
 

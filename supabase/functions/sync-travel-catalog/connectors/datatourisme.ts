@@ -563,6 +563,8 @@ export async function fetchDatatourisme(
     now: Date;
     maxPages?: number;
     pause?: () => Promise<unknown>;
+    /** Horodatage (ms) au-delà duquel on ne demande plus de page suivante. */
+    deadline?: number;
   },
 ): Promise<Json[]> {
   const objects: Json[] = [];
@@ -576,11 +578,14 @@ export async function fetchDatatourisme(
       userAgent: options.userAgent,
       accept: "application/json",
       init: { headers: { "X-API-Key": options.apiKey } },
+      // Court : le passage DATAtourisme n'a qu'environ 35 s au total.
+      timeoutMs: 12_000,
     });
     const body = record(await response.json());
     objects.push(...list(body.objects).map(record));
     const meta = record(body.meta);
     next = typeof meta.next === "string" && meta.next ? meta.next : null;
+    if (next && options.deadline && Date.now() > options.deadline) break;
     if (next && options.pause) await options.pause();
   }
   return objects;
